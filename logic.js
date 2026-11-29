@@ -588,7 +588,15 @@ const STYLE_RX={
   preppy:/\b(polo|cable|stripes?|striped|rugby|boat shoes?|deck shoes?|loafers?|quarter[- ]zip|v-?neck|madras|button[- ]?down|seersucker|blazer|pleated|breton|tennis skirt|ballet flats?|headband)\b/i};
 const NEUTRALS=['black','white','grey','navy','beige','khaki','brown','denim','olive'];
 function itemText(it){ return [it.name,it.kind,it.material,it.pattern].filter(Boolean).join(' '); }
-function pieceStyles(it){
+// pieceStyles runs about ten text patterns, and outfit scoring asks for the same piece thousands of times (Going out on
+// a cold day: every top x bottom x shoes with every jacket). The answer is kept per piece object until a field it reads
+// changes; the list is frozen so no caller can change the kept copy. Same results (owner approved 2026-11-29).
+const PS_MEMO=new WeakMap();
+function pieceStyles(it){ if(!it||typeof it!=='object') return pieceStyles0(it);
+  const sig=[it.name,it.kind,it.material,it.pattern,it.graphic,it.formality,(it.colors||[]).join(','),Array.isArray(it.styles)?it.styles.join(','):''].join('|');
+  const m=PS_MEMO.get(it); if(m&&m.sig===sig) return m.v;
+  const v=Object.freeze(pieceStyles0(it)); PS_MEMO.set(it,{sig,v}); return v; }
+function pieceStyles0(it){
   if(Array.isArray(it.styles)&&it.styles.length) return it.styles.filter(x=>STYLES[x]);
   const n=itemText(it), out=[];
   for(const k of ['classic','heritage','street','sporty','preppy']) if(STYLE_RX[k].test(n)) out.push(k);

@@ -145,4 +145,5 @@ I18N.add("ja",{
 "Shop is now five short sections: Buy next, By occasion, Coming up, Build toward a style and Shopping ideas. Tap one to see its details; Back returns to the list. On iPad and computers the details open beside the list.": "買い物は5つの短いセクションになりました：次に買うもの、シーン別、この先、スタイルを作る、買い物のアイデア。タップすると詳細が開き、「戻る」で一覧に戻ります。iPadとパソコンでは一覧の横に詳細が開きます。",
 "Custom colors: in a piece's editor, tap + after the colors to set its exact shade with the color picker or by tapping the fabric in its photo, for when the light changed the detected color. Outfit rules count it as the nearest named color.": "カスタムカラー：アイテムの編集画面で色の後の＋をタップし、カラーピッカーか写真の生地のタップで正確な色合いを設定できます。光で検出された色が変わったときに。コーデのルールでは最も近い名前付きの色として扱われます。",
 "Switching occasion or style on Outfits responds at once: the choice shows with \"Finding outfits…\" while they are worked out, and going back to a choice you already saw today is instant.": "コーデ画面でシーンやスタイルを切り替えるとすぐに反応します。計算中は「コーデを探しています…」と表示され、今日すでに見た選択に戻るときは即座に表示されます。",
+"New outfits after an occasion or style switch are worked out faster, with exactly the same picks.": "シーンやスタイルを切り替えた後の新しいコーデの計算が速くなりました。選ばれるコーデはまったく同じです。",
 });
