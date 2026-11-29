@@ -1,6 +1,6 @@
 /* Wearcycle app: UI, camera, Supabase storage and Claude calls. Pure scoring rules live in logic.js. */
 'use strict';
-const APP_VERSION='1.74.0';
+const APP_VERSION='1.75.0';
 const {PALETTES,paletteOf,CATS,CAT,ACCESSORY,GARMENT,OCCASIONS,OCC,COND,FORM,COLORS,colorName,DAY,
   daysSince,notPicked,isActive,primary,effectiveOccasions,eligible,coreOf,scoreOutfit,makeRng,suggest,swapCandidates,careFlags,gaps,versatility,
   warmthOf,rainReady,wxFeel,wxWet,needsLayer,needsBase,layeredOver,SEASONS,seasonPlan,seasonChecklist,seasonRotation,HOLIDAYS,upcomingHolidays,STYLES,STYLE_IDS,setDept,styleDesc,pieceStyles,learnStyles,essentials,canOpen,canUnder,needsBelt,beltPool,washEvery,NOWASH,repairOk,REPAIR_OCC,DRESS_CODES,setDressCode,workOk,formalOk,midLayer,coatOk}=WardrobeLogic;
@@ -76,7 +76,23 @@ function rotateStyle(){
   const day=Math.floor(now/864e5);
   return c.map((k,i)=>[k,used[k]||0,(i-day%c.length+c.length)%c.length]).sort((a,b)=>a[1]-b[1]||a[2]-b[2])[0][0];
 }
-function setStyleToday(k){ S.styleToday=k||undefined; LS.set('wearcycle.styleDay',{day:todayISO(),k:k||''}); S.fitKey=''; renderOutfits(); }
+function setStyleToday(k){ keepFits(); S.styleToday=k||undefined; LS.set('wearcycle.styleDay',{day:todayISO(),k:k||''}); refit(); }
+/* Switching occasion or style (v1.75.0, owner 2026-11-29: "When switching styles in the main screen, the app has a long
+   delay responding"). Going out on a cold day with 150 pieces took 3 to 4 s on a 4x slower CPU before anything moved.
+   Now the choice shows at once with "Finding outfits…" and the outfits are worked out after that frame; the outfits of
+   the last 8 occasion and style choices are kept, so going back to one is instant. They are reused only when nothing
+   else changed: the same fitKeyNow, day, "New ideas" seed, outfit log and wear dates. */
+const FITS_SEEN=new Map(); let REFIT=0;
+function seenKey(){ let h=5381; const L=allLog(); const w=L.slice(0,30).map(e=>e.id+e.date+(e.items||[]).join(',')).join(';')+'|'+allItems().map(i=>i.id+(i.lastWorn||'')+(i.worn||0)).join(';');
+  for(let k=0;k<w.length;k++) h=((h<<5)+h+w.charCodeAt(k))|0; return fitKeyNow()+'#'+S.seed+'#'+todayISO()+'#'+L.length+'#'+h; }
+function keepFits(){ if(!S.fits||!S.fitKey||S.pin||S.fitKey!==fitKeyNow()) return; const k=seenKey(); FITS_SEEN.delete(k);
+  FITS_SEEN.set(k,{fits:S.fits,missing:S.missing}); while(FITS_SEEN.size>8) FITS_SEEN.delete(FITS_SEEN.keys().next().value); }
+function refit(){ const job=++REFIT, c=!S.pin&&FITS_SEEN.get(seenKey());
+  if(c){ S.fits=c.fits; S.missing=c.missing; S.fitKey=fitKeyNow(); S.sel=0; renderOutfits(); return; }
+  S.fitKey=''; const box=$('#fits'); if(!box||!box.getClientRects().length){ renderOutfits(); return; }
+  document.querySelectorAll('#occChips .occ').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.occ===S.occ&&!S.theme))); renderStyleChips(); const sh=$('#styleHint'); if(sh) sh.hidden=true; /* its note describes the outfits being replaced */
+  box.setAttribute('aria-busy','true'); box.classList.add('busy'); if(!box.querySelector('.fitsbusy')) box.insertAdjacentHTML('afterbegin','<p class="fitsbusy" role="status">Finding outfits…</p>');
+  requestAnimationFrame(()=>setTimeout(()=>{ if(job!==REFIT) return; box.removeAttribute('aria-busy'); box.classList.remove('busy'); renderOutfits(); },0)); }
 function renderStyleChips(){
   const box=$('#styleChips'); if(!box) return; const hint=$('#styleHint'), sel=$('#styleSel');
   const keys=STYLE_OCC.includes(S.occ)?dayStyles():[];
@@ -3080,7 +3096,7 @@ document.addEventListener('click',async e=>{
   if(ds.holTog){ const off=holidaysOff(), k=ds.holTog; S.settings.holidaysOff=off.includes(k)?off.filter(x=>x!==k):off.concat([k]); saveCache(); queueSettingsSave(); S.fitKey=''; renderAll(); const b_=document.querySelector(`[data-hol-tog="${k}"]`); if(b_) b_.setAttribute('aria-pressed',String(!S.settings.holidaysOff.includes(k))); return; }
   if(ds.pinsee){ pinSee(ds.pinsee); return; }
   if(ds.unpin!==undefined){ S.pin=null; S.fitKey=''; renderOutfits(); return; }
-  if(ds.occ){ S.theme=undefined; S.occ=ds.occ; S.seed=0; if(!S.when) LS.set('wearcycle.occ',{day:todayISO(),occ:S.occ}); renderOutfits(); return; }
+  if(ds.occ){ keepFits(); S.theme=undefined; S.occ=ds.occ; S.seed=0; if(!S.when) LS.set('wearcycle.occ',{day:todayISO(),occ:S.occ}); refit(); return; }
   if(t.id==='shuffleBtn'){ S.seed=(Date.now()%100000)+1; S.fitKey=''; renderOutfits(); toast('New combinations, still ranked best first.'); return; }
   if(DI&&$('#sheetRoot').innerHTML){
     if(ds.dday){ DI.day=ds.dday; drawDiary(); return; }
@@ -3204,7 +3220,7 @@ document.addEventListener('click',async e=>{
   }
   if(ds.themeSet){ themeSet(ds.themeSet); document.querySelectorAll('[data-theme-set]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.themeSet===ds.themeSet))); return; }
   if(ds.pstyle){ readEditorFields(); const cur=pieceStyles(ED.it); ED.it.styles=cur.includes(ds.pstyle)?cur.filter(x=>x!==ds.pstyle):cur.concat([ds.pstyle]); if(!ED.it.styles.length) ED.it.styles=[]; drawEditor(); return; }
-  if(ds.stoday!==undefined){ const inSheet=!!t.closest('#sheetRoot'); setStyleToday(ds.stoday); if(inSheet){ closeSheet(); $('#styleSel .stylebtn')?.focus(); } return; }
+  if(ds.stoday!==undefined){ const inSheet=!!t.closest('#sheetRoot'); if(inSheet) closeSheet(); setStyleToday(ds.stoday); if(inSheet) $('#styleSel .stylebtn')?.focus(); return; }
   if(ds.styleTog){ const st=styleSet(), k=ds.styleTog; if(st.pick.includes(k)) st.pick=st.pick.filter(x=>x!==k); else st.pick.push(k);
     saveCache(); queueSettingsSave(); S.fitKey=''; openStyles(); renderAll(); return; }
   if(ds.styleWork!==undefined){ const st=styleSet(), k=ds.styleWork; st.work=!k?[]:(st.work.includes(k)?st.work.filter(x=>x!==k):st.work.concat([k])); saveCache(); queueSettingsSave(); S.fitKey=''; openStyles(); renderAll(); return; }

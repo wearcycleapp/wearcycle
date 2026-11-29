@@ -1599,6 +1599,7 @@ I18N.load("hi",{
 "Colors that suit you.": "आप पर जँचने वाले रंग।",
 "Coat": "कोट",
 "Add a coat over it": "इसके ऊपर कोट जोड़ें",
+"Finding outfits…": "आउटफ़िट ढूँढ रहे हैं…",
 "Custom colors.": "अपने रंग।",
 "A piece can keep its exact shade: tap + after its colors, then use the color picker or tap the fabric in its photo. Your shade is shown wherever the piece is drawn; the outfit rules count it as the nearest of the 19 named colors.": "किसी कपड़े का सटीक शेड रखा जा सकता है: उसके रंगों के बाद + पर टैप करें, फिर कलर पिकर इस्तेमाल करें या उसकी फ़ोटो में कपड़े पर टैप करें। आपका शेड वहाँ दिखता है जहाँ भी वह कपड़ा दिखाया जाता है; आउटफ़िट के नियम उसे 19 नाम वाले रंगों में सबसे नज़दीकी रंग मानते हैं।",
 "Custom color": "अपना रंग",

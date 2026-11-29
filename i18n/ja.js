@@ -1599,6 +1599,7 @@ I18N.load("ja",{
 "Colors that suit you.": "似合う色。",
 "Coat": "コート",
 "Add a coat over it": "上にコートを重ねる",
+"Finding outfits…": "コーデを探しています…",
 "Custom colors.": "カスタムカラー。",
 "A piece can keep its exact shade: tap + after its colors, then use the color picker or tap the fabric in its photo. Your shade is shown wherever the piece is drawn; the outfit rules count it as the nearest of the 19 named colors.": "アイテムには正確な色合いを保存できます。色の後の＋をタップし、カラーピッカーを使うか写真の生地をタップします。その色合いはアイテムが描かれるすべての場所に表示され、コーデのルールでは19の名前付きの色のうち最も近い色として扱われます。",
 "Custom color": "カスタムカラー",

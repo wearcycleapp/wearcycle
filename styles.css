@@ -1480,3 +1480,8 @@ button.idea.shop .go{align-self:flex-end;margin-top:4px}
 .suit-try{display:flex;flex-direction:column;gap:12px}
 @media (max-width:899.98px){ .suit-all{display:none} } /* phones and iPad portrait: one color at a time */
 @media (min-width:900px){ .sheet.suitwide{max-width:900px} .suit-try{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:24px;align-items:start} .suit-photo.try{height:420px} }
+
+/* Outfits being worked out after an occasion or style switch (v1.75.0) */
+#fits.busy>:not(.fitsbusy){opacity:.45;pointer-events:none}
+.fitsbusy{margin:0 0 10px;padding:10px 14px;border-radius:12px;background:var(--accent-soft);color:var(--accent);font-weight:600;font-size:14px}
+@media (prefers-reduced-motion:no-preference){ #fits.busy>:not(.fitsbusy){transition:opacity .15s ease-out} }
