@@ -1600,6 +1600,8 @@ I18N.load("fr",{
 "Colors that suit you.": "Les couleurs qui vous vont.",
 "Coat": "Manteau",
 "Add a coat over it": "Ajouter un manteau par-dessus",
+"You have seen every option for this occasion. Starting over.": "Vous avez vu toutes les options pour cette occasion. On recommence.",
+"Different pieces from the last ideas, ranked best first.": "D’autres pièces que les dernières idées, classées de la meilleure à la moins bonne.",
 "Finding outfits…": "Recherche de tenues…",
 "Custom colors.": "Couleurs personnalisées.",
 "A piece can keep its exact shade: tap + after its colors, then use the color picker or tap the fabric in its photo. Your shade is shown wherever the piece is drawn; the outfit rules count it as the nearest of the 19 named colors.": "Une pièce peut garder sa teinte exacte : touchez + après ses couleurs, puis utilisez le sélecteur de couleur ou touchez le tissu sur sa photo. Votre teinte s’affiche partout où la pièce est dessinée; les règles des tenues la comptent comme la plus proche des 19 couleurs nommées.",

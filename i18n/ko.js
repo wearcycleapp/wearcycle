@@ -1599,6 +1599,8 @@ I18N.load("ko",{
 "Colors that suit you.": "나에게 어울리는 색.",
 "Coat": "코트",
 "Add a coat over it": "위에 코트 추가",
+"You have seen every option for this occasion. Starting over.": "이 상황의 모든 선택지를 다 보셨습니다. 처음부터 다시 보여 드립니다.",
+"Different pieces from the last ideas, ranked best first.": "지난 아이디어와 다른 아이템을 좋은 순서대로 보여 줍니다.",
 "Finding outfits…": "코디를 찾는 중…",
 "Custom colors.": "사용자 지정 색상.",
 "A piece can keep its exact shade: tap + after its colors, then use the color picker or tap the fabric in its photo. Your shade is shown wherever the piece is drawn; the outfit rules count it as the nearest of the 19 named colors.": "아이템마다 정확한 색조를 저장할 수 있습니다. 색상 뒤의 +를 탭한 다음 색상 선택기를 쓰거나 사진 속 원단을 탭하세요. 내 색조는 아이템이 그려지는 모든 곳에 표시되고, 코디 규칙에서는 이름 있는 19가지 색상 중 가장 가까운 색으로 취급됩니다.",

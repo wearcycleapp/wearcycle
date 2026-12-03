@@ -1599,6 +1599,8 @@ I18N.load("tl",{
 "Colors that suit you.": "Mga kulay na bagay sa iyo.",
 "Coat": "Coat",
 "Add a coat over it": "Magdagdag ng coat sa ibabaw",
+"You have seen every option for this occasion. Starting over.": "Nakita mo na ang lahat ng opsyon para sa okasyong ito. Magsisimula ulit.",
+"Different pieces from the last ideas, ranked best first.": "Ibang piraso mula sa huling mga ideya, nakaayos mula sa pinakamahusay.",
 "Finding outfits…": "Naghahanap ng mga outfit…",
 "Custom colors.": "Sariling mga kulay.",
 "A piece can keep its exact shade: tap + after its colors, then use the color picker or tap the fabric in its photo. Your shade is shown wherever the piece is drawn; the outfit rules count it as the nearest of the 19 named colors.": "Maaaring itago ng isang piraso ang eksaktong shade nito: i-tap ang + pagkatapos ng mga kulay nito, saka gamitin ang color picker o i-tap ang tela sa litrato nito. Ipinapakita ang shade mo saanman iginuguhit ang piraso; itinuturing ito ng mga patakaran ng outfit bilang pinakamalapit sa 19 na may pangalang kulay.",

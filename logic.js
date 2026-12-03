@@ -438,6 +438,7 @@ function suggest(items,occ,ctx,opts){
   // so the list shows different shoes when another pair scores close to the best.
   const keyOf=c=>c.o.onepiece?'o'+c.o.onepiece.id:c.o.top.id+'|'+c.o.bottom.id+(c.o.under?'|u':'');
   const groups=new Map(); for(const c of scored){ const k=keyOf(c); if(!groups.has(k)) groups.set(k,[]); groups.get(k).push(c); }
+  if(opts.rotate) return rotateBatch(groups,n,pin,by,occ,ctx,items,opts.avoid);
   const out=[], used=new Map();
   for(const list of groups.values()){
     let c=list[0], best=-Infinity; for(const x of list){ const v=x.rank-0.75*(x.o.shoes?(used.get(x.o.shoes.id)||0):0); if(v>best){best=v;c=x;} }
@@ -450,6 +451,41 @@ function suggest(items,occ,ctx,opts){
   }
   return {outfits:out,missing:[]};
 }
+// New ideas (opts.rotate, owner 2026-12-03: "a new batch should rotate items: avoid repeating a piece across the outfits
+// in one batch, and avoid what the previous batches already showed, even if that piece scores highest").
+// Main pieces (top, the shirt under, bottom, one-piece) appear once per batch and not at all when opts.avoid lists them
+// (shown by earlier New ideas batches), while the closet has other options: pass 1 keeps both rules, pass 2 lets shown
+// pieces back, pass 3 (a small closet) repeats as few pieces as it can. Shoes, the layer and the coat are fewer, so they lose 1.5 per use
+// in this batch and 1 when shown before, instead of being left out. A pinned piece is always allowed. The result says
+// whether shown pieces had to come back (cycled), so the app starts the rotation over.
+function rotateBatch(groups,n,pin,by,occ,ctx,items,avoid){
+  avoid=avoid instanceof Set?avoid:new Set(avoid||[]);
+  const mains=o=>[o.top,o.under,o.bottom,o.onepiece].filter(p=>p&&!(pin&&p.id===pin.id)).map(p=>p.id);
+  const softs=o=>[o.shoes,o.outer,o.coat].filter(p=>p&&!(pin&&p.id===pin.id)).map(p=>p.id);
+  const lists=[...groups.values()], out=[], usedMain=new Set(), usedSoft=new Map(), taken=new Set(); let cycled=false;
+  const pick=(allowShown,allowRepeat)=>{
+    for(let g=0;g<lists.length&&out.length<n;g++){ if(taken.has(g)) continue;
+      const ok=x=>{ const m=mains(x.o); return (allowRepeat||!m.some(id=>usedMain.has(id)))&&(allowShown||!m.some(id=>avoid.has(id))); };
+      let c=null, best=-Infinity;
+      for(const x of lists[g]){ if(!ok(x)) continue; const v=x.rank-softs(x.o).reduce((t,id)=>t+1.5*(usedSoft.get(id)||0)+(avoid.has(id)?1:0),0); if(v>best){best=v;c=x;} }
+      if(!c) continue; const m=mains(c.o);
+      taken.add(g); if(m.some(id=>avoid.has(id))) cycled=true;
+      m.forEach(id=>usedMain.add(id)); softs(c.o).forEach(id=>usedSoft.set(id,(usedSoft.get(id)||0)+1));
+      const o=c.o; o.acc=pickAccessories(o,by,occ,ctx.now,ctx.wx,items);
+      if(pin&&ACCESSORY.includes(pin.cat)) o.acc=o.acc.filter(a=>a.cat!==pin.cat).concat([pin]);
+      const r=scoreOutfit(o,occ,ctx); out.push({o,score:r.score,reasons:r.reasons,style:r.style}); } };
+  pick(false,false); if(out.length<n) pick(true,false);
+  // Pass 3, a small closet: fill the batch with the outfits that repeat the fewest pieces (each repeat costs 2).
+  while(out.length<n){ let bg=-1, bc=null, bv=-Infinity;
+    for(let g=0;g<lists.length;g++){ if(taken.has(g)) continue;
+      for(const x of lists[g]){ const v=x.rank-2*mains(x.o).filter(id=>usedMain.has(id)).length-softs(x.o).reduce((t,id)=>t+1.5*(usedSoft.get(id)||0)+(avoid.has(id)?1:0),0); if(v>bv){bv=v;bc=x;bg=g;} } }
+    if(!bc) break; taken.add(bg); const m=mains(bc.o); if(m.some(id=>avoid.has(id))) cycled=true;
+    m.forEach(id=>usedMain.add(id)); softs(bc.o).forEach(id=>usedSoft.set(id,(usedSoft.get(id)||0)+1));
+    const o=bc.o; o.acc=pickAccessories(o,by,occ,ctx.now,ctx.wx,items);
+    if(pin&&ACCESSORY.includes(pin.cat)) o.acc=o.acc.filter(a=>a.cat!==pin.cat).concat([pin]);
+    const r=scoreOutfit(o,occ,ctx); out.push({o,score:r.score,reasons:r.reasons,style:r.style}); }
+  out.sort((a,b)=>b.score-a.score);
+  return {outfits:out,missing:[],cycled}; }
 
 /* Pieces that never make the picks: for each occasion a piece is set for, the top `n` suggestions are built
    (with the same context the app uses); garments that appear in none of them are returned, each with the

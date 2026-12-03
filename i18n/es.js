@@ -1599,6 +1599,8 @@ I18N.load("es",{
 "Colors that suit you.": "Colores que te favorecen.",
 "Coat": "Abrigo",
 "Add a coat over it": "Añadir un abrigo encima",
+"You have seen every option for this occasion. Starting over.": "Ya viste todas las opciones para esta ocasión. Empezamos de nuevo.",
+"Different pieces from the last ideas, ranked best first.": "Prendas distintas de las últimas ideas, ordenadas de mejor a peor.",
 "Finding outfits…": "Buscando conjuntos…",
 "Custom colors.": "Colores personalizados.",
 "A piece can keep its exact shade: tap + after its colors, then use the color picker or tap the fabric in its photo. Your shade is shown wherever the piece is drawn; the outfit rules count it as the nearest of the 19 named colors.": "Una prenda puede guardar su tono exacto: toca + después de sus colores y usa el selector de color o toca la tela en su foto. Tu tono se muestra dondequiera que se dibuje la prenda; las reglas de conjuntos lo cuentan como el más cercano de los 19 colores con nombre.",

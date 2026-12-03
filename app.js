@@ -1,6 +1,6 @@
 /* Wearcycle app: UI, camera, Supabase storage and Claude calls. Pure scoring rules live in logic.js. */
 'use strict';
-const APP_VERSION='1.75.1';
+const APP_VERSION='1.76.0';
 const {PALETTES,paletteOf,CATS,CAT,ACCESSORY,GARMENT,OCCASIONS,OCC,COND,FORM,COLORS,colorName,DAY,
   daysSince,notPicked,isActive,primary,effectiveOccasions,eligible,coreOf,scoreOutfit,makeRng,suggest,swapCandidates,careFlags,gaps,versatility,
   warmthOf,rainReady,wxFeel,wxWet,needsLayer,needsBase,layeredOver,SEASONS,seasonPlan,seasonChecklist,seasonRotation,HOLIDAYS,upcomingHolidays,STYLES,STYLE_IDS,setDept,styleDesc,pieceStyles,learnStyles,essentials,canOpen,canUnder,needsBelt,beltPool,washEvery,NOWASH,repairOk,REPAIR_OCC,DRESS_CODES,setDressCode,workOk,formalOk,midLayer,coatOk}=WardrobeLogic;
@@ -920,9 +920,18 @@ function pinCard(){ const it=S.pin&&byId(S.pin); if(!it) return '';
   return `<div class="pincard"><span class="pv${it.cut||!thumbSrc(it)?' studio':''}">${smallPic(it)}</span><div class="txt"><b>Outfits with <span data-notr>${esc(it.name)}</span></b><span>${esc(pinWhy(it))}</span></div><button class="iconbtn" data-unpin aria-label="Show all outfits">✕</button></div>`; }
 function pinSee(id){ const it=byId(id); if(!it) return; S.pin=id; const occs=effectiveOccasions(it);
   if(occs.length&&!occs.includes(S.occ)){ S.occ=occs[0]; S.theme=undefined; } S.sel=0; S.seed=0; S.fitKey=''; closeSheet(); goTab('outfits'); renderOutfits(); window.scrollTo(0,0); }
+/* New ideas (v1.76.0, owner 2026-12-03): each tap avoids the pieces the earlier taps showed (logic.js rotateBatch) for
+   the same occasion, style, day, Today or Tomorrow and pinned piece; changing any of them starts the rotation over. */
+function ideasKey(){ return [S.occ,S.theme||'',S.styleToday||'',S.when||'',S.pin||'',todayISO()].join('|'); }
+function newIdeas(){ const k=ideasKey(); if(!S.ideas||S.ideas.key!==k) S.ideas={key:k,seen:new Set()};
+  for(const f of S.fits||[]) for(const id of idsList(f.ids)) S.ideas.seen.add(id);
+  S.seed=(Date.now()%100000)+1; S.ideas.seed=S.seed; S.ideas.cycled=false; S.fitKey=''; renderOutfits();
+  toast(S.ideas.cycled?'You have seen every option for this occasion. Starting over.':'Different pieces from the last ideas, ranked best first.'); }
 function regenerate(){
   const pin=S.pin&&byId(S.pin); if(S.pin&&!pin) S.pin=null;
-  const r=suggest(allItems(),S.occ,ctx(),{n:4,jitter:S.seed?1.2:0,rng:makeRng(S.seed),layer:layerOn(),pin:pin||undefined});
+  const rot=!!S.seed&&S.ideas&&S.ideas.seed===S.seed&&S.ideas.key===ideasKey();
+  const r=suggest(allItems(),S.occ,ctx(),{n:4,jitter:S.seed?1.2:0,rng:makeRng(S.seed),layer:layerOn(),pin:pin||undefined,rotate:rot,avoid:rot?S.ideas.seen:undefined});
+  if(rot&&r.cycled){ S.ideas.seen=new Set(); S.ideas.cycled=true; } // every option was shown: the rotation starts over from this batch
   S.fits=r.outfits.map(f=>({ids:idsOf(f.o),score:f.score,reasons:f.reasons,style:f.style})).sort((a,b)=>b.score-a.score);
   const pl=!S.when&&!S.pin&&planToday(); if(pl){ S.fits=S.fits.filter(f=>idsKey(f.ids)!==idsKey(pl.f.ids)); S.fits.unshift(pl.f); S.fits=S.fits.slice(0,4); }
   S.fits.forEach((f,k)=>{f.rank=k+1;}); S.missing=r.missing; S.fitKey=fitKeyNow(); S.sel=0;
@@ -3097,7 +3106,7 @@ document.addEventListener('click',async e=>{
   if(ds.pinsee){ pinSee(ds.pinsee); return; }
   if(ds.unpin!==undefined){ S.pin=null; S.fitKey=''; renderOutfits(); return; }
   if(ds.occ){ keepFits(); S.theme=undefined; S.occ=ds.occ; S.seed=0; if(!S.when) LS.set('wearcycle.occ',{day:todayISO(),occ:S.occ}); refit(); return; }
-  if(t.id==='shuffleBtn'){ S.seed=(Date.now()%100000)+1; S.fitKey=''; renderOutfits(); toast('New combinations, still ranked best first.'); return; }
+  if(t.id==='shuffleBtn'){ newIdeas(); return; }
   if(DI&&$('#sheetRoot').innerHTML){
     if(ds.dday){ DI.day=ds.dday; drawDiary(); return; }
     if(ds.dmonth){ let m=DI.m+(+ds.dmonth), y=DI.y; if(m<0){m=11;y--;} if(m>11){m=0;y++;} DI.y=y; DI.m=m; drawDiary(); return; }
