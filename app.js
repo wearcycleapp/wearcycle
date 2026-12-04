@@ -1,6 +1,6 @@
 /* Wearcycle app: UI, camera, Supabase storage and Claude calls. Pure scoring rules live in logic.js. */
 'use strict';
-const APP_VERSION='1.76.0';
+const APP_VERSION='1.77.0';
 const {PALETTES,paletteOf,CATS,CAT,ACCESSORY,GARMENT,OCCASIONS,OCC,COND,FORM,COLORS,colorName,DAY,
   daysSince,notPicked,isActive,primary,effectiveOccasions,eligible,coreOf,scoreOutfit,makeRng,suggest,swapCandidates,careFlags,gaps,versatility,
   warmthOf,rainReady,wxFeel,wxWet,needsLayer,needsBase,layeredOver,SEASONS,seasonPlan,seasonChecklist,seasonRotation,HOLIDAYS,upcomingHolidays,STYLES,STYLE_IDS,setDept,styleDesc,pieceStyles,learnStyles,essentials,canOpen,canUnder,needsBelt,beltPool,washEvery,NOWASH,repairOk,REPAIR_OCC,DRESS_CODES,setDressCode,workOk,formalOk,midLayer,coatOk}=WardrobeLogic;
@@ -1732,6 +1732,46 @@ function openEss(k,label,all){ const items=allItems().filter(isActive), e=styleE
 function essChoose(k,label,id){ const h=S.settings.haveFor||(S.settings.haveFor={}); const m=h[k]||(h[k]={});
   if(id==null){ delete m[label]; if(!Object.keys(m).length) delete h[k]; } else m[label]=id;
   saveCache(); queueSettingsSave(); closeSheet(); renderShop(); }
+/* Season checklist "Bought it" (v1.77.0, owner approved 2026-12-04: "Add to closet"). A need counts the closet pieces
+   that match its rule (logic.js seasonChecklist) plus pieces the person linked to it: settings.haveFor.season[label] =
+   [item ids], set by adding new pieces from the row (the piece editor opens prefilled; Save makes as many as bought) or
+   by choosing pieces already in the closet. Only active pieces in condition 2 or better count, as for the rule. */
+const NEED_TPL={'Warm coat or parka':{cat:'outerwear',warmth:3},'Waterproof or insulated boots':{cat:'shoes',warmth:3,rain:true},
+  'Warm knits, hoodies or fleeces':{cat:'top',warmth:3},'Warm trousers or jeans':{cat:'bottom',warmth:2},'Hat or beanie':{cat:'hat',warmth:3},
+  'Scarf':{cat:'other',warmth:3},'Gloves or mittens':{cat:'other',warmth:3},'Warm socks':{cat:'socks',warmth:3},
+  'Rain jacket or shell':{cat:'outerwear',warmth:2,rain:true},'Light jacket':{cat:'outerwear',warmth:1},'Warm jacket':{cat:'outerwear',warmth:2},
+  'Mid layers (knits, overshirts)':{cat:'top',warmth:2},'Knits, hoodies or overshirts':{cat:'top',warmth:2},'Shoes for wet days':{cat:'shoes',warmth:2,rain:true},
+  'Long trousers or jeans':{cat:'bottom',warmth:2},'Light tops (tees, polos, linen)':{cat:'top',warmth:1},'Shorts':{cat:'bottom',warmth:1},
+  'Light trousers (linen, chinos)':{cat:'bottom',warmth:1},'Breathable shoes (sneakers, loafers, sandals)':{cat:'shoes',warmth:1},'Cap or sun hat':{cat:'hat',warmth:1}};
+function needLinks(){ return ((S.settings.haveFor||{}).season)||{}; }
+function seasonListFull(id,items){ const L=needLinks(); return seasonChecklist(id,items).map(x=>{ const have=x.have.slice();
+  for(const pid of L[x.label]||[]){ const it=byId(pid); if(it&&isActive(it)&&(it.cond??4)>=2&&!have.includes(it)) have.push(it); } return Object.assign({},x,{have}); }); }
+function needSetLinks(label,ids){ const h=S.settings.haveFor||(S.settings.haveFor={}); const m=h.season||(h.season={});
+  if(ids.length) m[label]=ids; else delete m[label]; if(!Object.keys(m).length) delete h.season; saveCache(); queueSettingsSave(); }
+let NEED=null;
+function openNeedGot(label){ const plan=seasonPlan(Date.now(),wxSet().lat); const x=seasonListFull(plan.id,allItems().filter(isActive)).find(y=>y.label===label); if(!x) return;
+  const tpl=NEED_TPL[label]||{cat:'other',warmth:2}; const left=Math.max(1,x.need-x.have.length);
+  if(!NEED||NEED.label!==label) NEED={label,n:left}; const linked=new Set(needLinks()[label]||[]);
+  const own=allItems().filter(i=>isActive(i)&&i.cat===tpl.cat&&!(x.have.includes(i)&&!linked.has(i.id)));
+  const auto=x.have.filter(i=>!linked.has(i.id));
+  openSheet(`<div class="sheet-h"><h3 id="need-h">${label}</h3><span class="hint">${x.have.length} of ${x.need}</span></div>
+    <div class="needsheet" role="group" aria-labelledby="need-h">
+      <span class="lab" id="need-q">How many did you buy?</span>
+      <div class="chips" role="group" aria-labelledby="need-q">${Array.from({length:Math.max(x.need,left)},(_,k)=>k+1).map(k=>`<button type="button" class="chip" data-needn="${k}" aria-pressed="${NEED.n===k}">${k}</button>`).join('')}</div>
+      <button type="button" class="btn primary" data-needadd="1">Add to the closet</button>
+      <p class="hint">Next you choose the color; a photo is optional.</p>
+      ${own.length?`<span class="lab">Or count pieces you already have</span><div class="needown">${own.map(i=>`<button type="button" class="lrow" data-needlink="${i.id}" aria-pressed="${linked.has(i.id)}"><span class="mark" aria-hidden="true">${linked.has(i.id)?'✓':''}</span><span class="t"><b data-notr>${esc(i.name)}</b></span></button>`).join('')}</div>`:''}
+      ${auto.length?`<p class="hint"><span>Already counted</span> <span data-notr>${esc(auto.map(i=>i.name).join(', '))}</span></p>`:''}
+    </div>`,'need');
+}
+function needAdd(){ const label=NEED.label, n=NEED.n, tpl=NEED_TPL[label]||{cat:'other',warmth:2};
+  closeSheet(); openEditor(null); Object.assign(ED.it,{name:I18N.tr(label),cat:tpl.cat,warmth:tpl.warmth,occ:['work','out','home','chores'],cond:5,bought:todayISO()},tpl.rain?{rain:true}:{});
+  ED.need={label,n}; drawEditor(); }
+async function needAfterSave(need,it){ const ids=[it.id];
+  for(let k=1;k<need.n;k++){ const c=Object.assign({},it,{id:uuid(),worn:0,wearsSinceCheck:0}); for(const f of ['photo','med','thumb','cut','box','_localUrl']) delete c[f];
+    if(await writeItem(c,true)) ids.push(c.id); }
+  needSetLinks(need.label,[...new Set((needLinks()[need.label]||[]).concat(ids))]); NEED=null; renderShop(); renderCloset&&renderCloset();
+  toast(I18N.tr('Added to the closet and counted for '+need.label+'.')); }
 function renderShop(){
   const box=$('#shopBody'); const items=allItems().filter(isActive);
   if(!items.length){ box.innerHTML=S.loaded?emptyCloset():''; return; }
@@ -1806,14 +1846,14 @@ function renderShop(){
   const gapN=g.filter(x=>x.needs.length).length;
   // Coming up: the season and the holidays, a row each.
   const coming=[], comingSt=[]; const w=wxSet(); const plan=seasonPlan(Date.now(),wxOn()?w.lat:NaN);
-  if(plan){ const se=SEASONS[plan.id]; const list=seasonChecklist(plan.id,items); const okL=list.filter(x=>x.have.length>=x.need), miss=list.filter(x=>x.have.length<x.need);
+  if(plan){ const se=SEASONS[plan.id]; const list=seasonListFull(plan.id,items); const okL=list.filter(x=>x.have.length>=x.need), miss=list.filter(x=>x.have.length<x.need);
     const rot=seasonRotation(plan.id,items,Date.now());
     // The preview ranks outfits twice, so it is worked out only while the row is open (v1.66.1).
     const prev=!S.shopOpen.has('season')?'':['work','out'].map(o=>{ const c=Object.assign(ctx(),{wx:se.wx,style:styleTarget(o),theme:null}); const r=suggest(items,o,c,{n:1,layer:true}); const f=r.outfits[0];
       return f?`<div class="seaprev">${miniBoard(f.o)}<span>${OCC[o].label}</span></div>`:''; }).join('');
     const body=`<p class="hint">${plan.upcoming?'Starts '+fmtDay(plan.start)+'. ':''}${se.desc}</p>
-      ${miss.map(x=>`<a class="lrow shop" href="${shopUrl(shopQ(x.label))}" target="_blank" rel="noopener"><span class="mark">+</span><span class="t"><b>${x.label}</b><span>${x.have.length} of ${x.need}</span><span data-notr>${esc(x.have.slice(0,3).map(i=>i.name).join(', '))}</span></span>${SHOP_GO}</a>`).join('')}
-      ${okL.length?`<p class="hint"><span>${'Ready: '+okL.map(x=>x.label.toLowerCase()).join(', ')}</span></p>`:''}
+      ${miss.map(x=>`<div class="lrow sneed"><span class="mark" aria-hidden="true">+</span><span class="t"><b>${x.label}</b><span>${x.have.length} of ${x.need}</span><span data-notr>${esc(x.have.slice(0,3).map(i=>i.name).join(', '))}</span><span class="nacts"><button type="button" class="btn sm" data-needgot="${esc(x.label)}">Bought it</button><a class="go" href="${shopUrl(shopQ(x.label))}" target="_blank" rel="noopener">Shop ›</a></span></span></div>`).join('')}
+      ${okL.length?`<p class="hint"><span>${'Ready: '+okL.map(x=>x.label.toLowerCase()).join(' · ')}</span></p>`:''}
       ${S.shopOpen.has('season')?'':'<span data-lazy hidden></span>'}${prev?`<p class="sh4">${'What you would wear on a '+se.label.toLowerCase()+' day'}</p><div class="seaprevs">${prev}</div>`:''}
       ${rot.bringOut.length?`<p class="hint"><b>Bring these out</b> <span data-notr>${esc(rot.bringOut.slice(0,8).map(i=>i.name).join(', '))}</span></p>`:''}
       ${rot.store.length?`<p class="hint"><b>Can go into storage</b> <span data-notr>${esc(rot.store.slice(0,8).map(i=>i.name).join(', '))}</span></p>`:''}`;
@@ -2028,7 +2068,7 @@ async function saveEditor(){
   } else if(ED.id){ const cur=byId(ED.id); if(cur&&cur.med&&cur.photo===it.photo) it.med=cur.med; } // stored by another job while the editor was open
   delete it.review;
   const ok=await writeItem(it);
-  if(ok){ if(oldPhoto) removePhotoFiles(oldPhoto); closeSheet(); toast('Saved'); if(ED_hadBlob) autoCuts([byId(it.id)].filter(Boolean)); }
+  if(ok){ const need=ED.need; if(oldPhoto) removePhotoFiles(oldPhoto); closeSheet(); toast('Saved'); if(ED_hadBlob) autoCuts([byId(it.id)].filter(Boolean)); if(need) needAfterSave(need,it); }
   else if(ED){ ED.busy=false; ED.saving=false; drawEditor(); }
 }
 async function deleteItem(){
@@ -3234,6 +3274,10 @@ document.addEventListener('click',async e=>{
     saveCache(); queueSettingsSave(); S.fitKey=''; openStyles(); renderAll(); return; }
   if(ds.styleWork!==undefined){ const st=styleSet(), k=ds.styleWork; st.work=!k?[]:(st.work.includes(k)?st.work.filter(x=>x!==k):st.work.concat([k])); saveCache(); queueSettingsSave(); S.fitKey=''; openStyles(); renderAll(); return; }
   if(ds.revert!==undefined){ const k=+ds.revert, f=S.fits[k]; if(f&&f.orig){ S.fits[k]=Object.assign({},f.orig,{worn:f.worn||f.orig.worn}); renderOutfits(); toast('Back to the suggested outfit.'); } return; }
+  if(ds.needgot){ NEED=null; openNeedGot(ds.needgot); return; }
+  if(ds.needn){ NEED.n=+ds.needn; document.querySelectorAll('[data-needn]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.needn===ds.needn))); return; }
+  if(ds.needadd){ needAdd(); return; }
+  if(ds.needlink){ const cur=needLinks()[NEED.label]||[]; const id=ds.needlink; needSetLinks(NEED.label,cur.includes(id)?cur.filter(x=>x!==id):cur.concat(id)); openNeedGot(NEED.label); renderShop(); const b=document.querySelector(`[data-needlink="${id}"]`); if(b) b.focus(); return; }
   if(t.hasAttribute&&t.hasAttribute('data-shopsec')){ const from=S.shopSec, id=ds.shopsec||null, wide=shopWide(); openShopSec(id);
     if(wide){ const r=document.querySelector(`[data-shopsec="${id}"]`); if(r) r.focus({preventScroll:true}); }
     if(!wide){ window.scrollTo(0,0); const f=id?document.querySelector('#h-sec'):document.querySelector(`[data-shopsec="${from}"]`); if(f){ if(id) f.setAttribute('tabindex','-1'); f.focus({preventScroll:!id}); if(!id) f.scrollIntoView({block:'center'}); } }
@@ -3408,7 +3452,7 @@ document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closes
   showLogin('',t.dataset.welcome,true); });
 /* Example closet without an account: the app with the example pieces only. UID stays null, settings are not saved,
    and anything that would add or store something asks for an account instead. */
-const DEMO_BLOCK='#addBtn,#rulesBtn,#railSettings,[data-ai],[data-act^="inspo"],[data-act^="scan"],'+['camBatch','bulk','add','ideas','export','wipe','signout','chpass','server','cutAll','cutOutfit','cropAll','reminders','clearEx','examples'].map(a=>`[data-act="${a}"]`).join(',');
+const DEMO_BLOCK='#addBtn,#rulesBtn,#railSettings,[data-ai],[data-act^="inspo"],[data-act^="scan"],[data-needgot],'+['camBatch','bulk','add','ideas','export','wipe','signout','chpass','server','cutAll','cutOutfit','cropAll','reminders','clearEx','examples'].map(a=>`[data-act="${a}"]`).join(',');
 function startDemo(){
   S.demo=true; UID=null; S.occ=OCC[WEX_OCC]?WEX_OCC:defaultOcc(); S.loaded=true;
   $('#gate').hidden=true; $('#appRoot').hidden=false; loadExamples();

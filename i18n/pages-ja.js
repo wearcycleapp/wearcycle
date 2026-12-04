@@ -147,4 +147,6 @@ I18N.add("ja",{
 "Switching occasion or style on Outfits responds at once: the choice shows with \"Finding outfits…\" while they are worked out, and going back to a choice you already saw today is instant.": "コーデ画面でシーンやスタイルを切り替えるとすぐに反応します。計算中は「コーデを探しています…」と表示され、今日すでに見た選択に戻るときは即座に表示されます。",
 "New outfits after an occasion or style switch are worked out faster, with exactly the same picks.": "シーンやスタイルを切り替えた後の新しいコーデの計算が速くなりました。選ばれるコーデはまったく同じです。",
 "New ideas now rotates pieces: within a batch no top, bottom or one-piece appears twice, and each tap skips the pieces earlier taps showed, even the best scoring ones, until there are no other options. Shoes and jackets rotate too when another one fits.": "「新しいアイデア」でアイテムが入れ替わるようになりました。1回の候補の中でトップス、ボトムス、ワンピースが重複せず、タップするたびに前に表示したアイテムを、最高スコアのものでも他の選択肢がある限り避けます。靴やジャケットも、他に合うものがあれば入れ替わります。",
+"Shop, Coming up: each item a season still needs has \"Bought it\". Choose how many, then save them to the closet (the piece editor opens filled in; photo optional), or count pieces you already own. The season count and badge update.": "買い物の「この先」：季節にまだ足りないアイテムに「購入済み」が付きました。数を選んでクローゼットに保存（入力済みの編集画面が開きます。写真は任意）、または手持ちのアイテムを数に入れられます。季節の数とバッジが更新されます。",
+"The ready list of a season now shows every item in your language (a label with a comma stayed in English).": "季節の「そろっているもの」がすべてあなたの言語で表示されるようになりました（カンマを含むラベルが英語のままでした）。",
 });
