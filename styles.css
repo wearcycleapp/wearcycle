@@ -1497,3 +1497,12 @@ button.idea.shop .go{align-self:flex-end;margin-top:4px}
 .needown{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .needown .lrow:last-child{border-bottom:0}
 .needown .lrow[aria-pressed="true"] .mark{background:var(--good-soft);color:var(--good)}
+
+/* Yesterday not logged, under today's pick (v1.78.0) */
+.ydaynote{display:flex;align-items:center;gap:10px;margin:12px 0 0;padding:8px 8px 8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);font-size:14px}
+.ydaynote .t{flex:1;min-width:0;color:var(--muted)}
+.ydaynote .iconbtn{width:44px;height:44px;flex:none}
+/* "I have one" pickers: Confirm stays in view at the bottom of the sheet (v1.78.0) */
+.pickbar{position:sticky;bottom:0;background:var(--bg);padding-top:10px;margin-top:8px;z-index:1}
+.esspick .lrow[aria-pressed="true"]{background:var(--accent-soft)}
+.esspick .lrow[aria-pressed="true"]::after{content:"\2713";margin-left:auto;padding-left:8px;font-weight:700;font-size:18px;color:var(--accent)}

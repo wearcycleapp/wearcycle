@@ -1,6 +1,6 @@
 /* Wearcycle app: UI, camera, Supabase storage and Claude calls. Pure scoring rules live in logic.js. */
 'use strict';
-const APP_VERSION='1.77.0';
+const APP_VERSION='1.78.0';
 const {PALETTES,paletteOf,CATS,CAT,ACCESSORY,GARMENT,OCCASIONS,OCC,COND,FORM,COLORS,colorName,DAY,
   daysSince,notPicked,isActive,primary,effectiveOccasions,eligible,coreOf,scoreOutfit,makeRng,suggest,swapCandidates,careFlags,gaps,versatility,
   warmthOf,rainReady,wxFeel,wxWet,needsLayer,needsBase,layeredOver,SEASONS,seasonPlan,seasonChecklist,seasonRotation,HOLIDAYS,upcomingHolidays,STYLES,STYLE_IDS,setDept,styleDesc,pieceStyles,learnStyles,essentials,canOpen,canUnder,needsBelt,beltPool,washEvery,NOWASH,repairOk,REPAIR_OCC,DRESS_CODES,setDressCode,workOk,formalOk,midLayer,coatOk}=WardrobeLogic;
@@ -1138,8 +1138,15 @@ function heroCard(f,i){
       ${first?`<ul class="why why1">${whyLi(first)}</ul>`:''}
       <details class="whybox"><summary>${rest.length?(rest.length===1?'1 more reason':rest.length+' more reasons'):'Why this outfit?'}${notesPill(rest.filter(r=>r.neg).length)}${CHEV_D}</summary>${rest.length?`<ul class="why">${rest.map(whyLi).join('')}</ul>`:''}${rankNote()}</details>
       ${paletteStrip(o)}${cutNote(o)}
-      <button class="linkbtn" data-act="logOther">Wore something else? Log it</button></div></article>`;
+      <button class="linkbtn" data-act="logOther">Wore something else? Log it</button></div></article>${ydayNote()}`;
 }
+/* Yesterday not logged (v1.78.0, owner 2026-12-05: "I forgot to log it and for today it is recommending several clothes
+   that I wore yesterday"). Under today's pick, while the person logs outfits (one in the last 14 days) and nothing is
+   logged for yesterday; ✕ hides it until the next day. It opens What I wore on Yesterday with nothing selected. */
+function ydayNote(){ if(S.when) return ''; const y=yesterdayISO(), L=allLog(); let off=null; try{ off=localStorage.getItem('wearcycle.ydayOff'); }catch(e){}
+  if(off===y||L.some(e=>e.date===y)) return '';
+  const from=new Date(Date.now()-14*DAY).toISOString().slice(0,10); if(!L.some(e=>e.date>=from)) return '';
+  return `<div class="ydaynote" role="note"><span class="t">Nothing logged for yesterday</span><button type="button" class="btn sm" data-act="logYesterday">Log yesterday</button><button type="button" class="iconbtn" data-act="ydayOff" aria-label="Dismiss">✕</button></div>`; }
 // Direction A: the other options as an index, one row each: number, small pictures, piece names and match.
 function optionIndex(){
   const n=S.fits.length;
@@ -1230,7 +1237,7 @@ function lookAlt(f,i){ const o=hydrate(f.ids), m=match(f);
 function whySection(){ const f=S.fits[S.sel]; if(!f) return ''; const o=hydrate(f.ids), rs=reasonsOf(f,o);
   return `<section class="whysec" aria-labelledby="whyH"><h3 id="whyH">Why this outfit?${notesPill(rs.filter(r=>r.neg).length)}</h3>
     <div class="whycols"><div class="whymain">${rs.length?`<ul class="why">${rs.map(whyLi).join('')}</ul>`:''}${rankNote()}</div><div class="whyside">${paletteStrip(o)}${cutNote(o)}</div></div>
-    <button class="linkbtn" data-act="logOther">Wore something else? Log it</button></section>`; }
+    <button class="linkbtn" data-act="logOther">Wore something else? Log it</button></section>${ydayNote()}`; }
 // Direction B: the selected board is square and sized so "Wear this" stays in the first screen (SCREENS.md: every
 // iPad and Windows size, 1366x630 included), never more than its share of the row, and never under 240px.
 function fitLooks(){
@@ -1609,10 +1616,10 @@ function openIdea(id,all){ const x=(S.settings.savedIdeas||[]).find(y=>y.id===id
   openSheet(sheetHead(`<span data-notr>${esc(x.item)}</span>`)+`<div class="row essshop"><a class="btn primary" href="${shopUrl(ideaQ(x))}" target="_blank" rel="noopener">Shop online</a>${own?`<button type="button" class="btn" data-idea-have="" data-idea="${esc(id)}">Not bought yet</button>`:''}</div>
     ${own?`<p class="hint"><span>✓ Bought:</span> <span data-notr>${esc(own.it.name||'')}</span></p>`:''}
     <h4 class="sh4">I have one</h4><p class="hint">Pick the piece from your closet that fills this spot.</p>
-    <div class="esspick">${list.map(it=>`<button type="button" class="lrow" data-idea-have="${esc(it.id)}" data-idea="${esc(id)}" aria-pressed="${!!own&&own.it===it}"><span class="bsw sm own" aria-hidden="true">${smallPic(it)}</span><span class="t"><b data-notr>${esc(it.name||'')}</b><span>${CAT[it.cat]?CAT[it.cat].label:''}</span></span>${own&&own.it===it?'<span class="mark">✓</span>':''}</button>`).join('')||'<p class="hint">No matching pieces.</p>'}</div>
-    ${all?'':`<button type="button" class="btn sm" data-idea-open="${esc(id)}" data-ess-all="1">Show all pieces</button>`}`);
-  setTimeout(hydrateCuts,0); }
-function ideaHave(id,itemId){ const h=S.settings.haveFor||(S.settings.haveFor={}); const m=h.ideas||(h.ideas={}); m[id]=itemId; saveCache(); queueSettingsSave(); closeSheet(); renderShop(); }
+    <div class="esspick" role="group">${list.map(it=>`<button type="button" class="lrow" data-own="${esc(it.id)}" aria-pressed="${!!own&&own.it===it}"><span class="bsw sm own" aria-hidden="true">${smallPic(it)}</span><span class="t"><b data-notr>${esc(it.name||'')}</b><span>${CAT[it.cat]?CAT[it.cat].label:''}</span></span>${own&&own.it===it?'<span class="mark">✓</span>':''}</button>`).join('')||'<p class="hint">No matching pieces.</p>'}</div>
+    ${all?'':`<button type="button" class="btn sm" data-idea-open="${esc(id)}" data-ess-all="1">Show all pieces</button>`}${pickBar()}`);
+  PICK={kind:'idea',id,label:x.item,one:true,start:new Set(own&&own.manual?[own.it.id]:[])}; PICK.sel=new Set(PICK.start); setTimeout(hydrateCuts,0); }
+function ideaHave(id,itemId){ const h=S.settings.haveFor||(S.settings.haveFor={}); const m=h.ideas||(h.ideas={}); if(itemId===null) delete m[id]; else m[id]=itemId; saveCache(); queueSettingsSave(); closeSheet(); renderShop(); }
 // Shop (v1.55.0, owner 2026-10-27): one answer first (Buy next, at most three), everything else folded into rows
 // that open in place. Two columns from 700x600. Numbers come from gaps(), versatility(), the Replace rule and the
 // season and style lists; nothing here invents a need.
@@ -1726,9 +1733,22 @@ function openEss(k,label,all){ const items=allItems().filter(isActive), e=styleE
   const notr=STYLES[k]?'':' data-notr';
   openSheet(sheetHead(`<span${notr}>${esc(label)}</span>`)+`<div class="row essshop"><a class="btn primary" href="${shopUrl(shopQ(label))}" target="_blank" rel="noopener">Shop online</a></div>
     <h4 class="sh4">I have one</h4><p class="hint">Pick the piece from your closet that fills this spot.</p>
-    <div class="esspick">${list.map(it=>`<button type="button" class="lrow" data-ess-pick="${esc(it.id)}" data-ess="${esc(k)}" data-ess-l="${esc(label)}"><span class="bsw sm own" aria-hidden="true">${smallPic(it)}</span><span class="t"><b data-notr>${esc(it.name||'')}</b><span>${CAT[it.cat]?CAT[it.cat].label:''}</span></span></button>`).join('')||'<p class="hint">No matching pieces.</p>'}</div>
-    ${all?'':`<button type="button" class="btn sm" data-ess="${esc(k)}" data-ess-l="${esc(label)}" data-ess-all="1">Show all pieces</button>`}`);
-  setTimeout(hydrateCuts,0); }
+    <div class="esspick" role="group">${list.map(it=>`<button type="button" class="lrow" data-own="${esc(it.id)}" aria-pressed="${((S.settings.haveFor||{})[k]||{})[label]===it.id}"><span class="bsw sm own" aria-hidden="true">${smallPic(it)}</span><span class="t"><b data-notr>${esc(it.name||'')}</b><span>${CAT[it.cat]?CAT[it.cat].label:''}</span></span></button>`).join('')||'<p class="hint">No matching pieces.</p>'}</div>
+    ${all?'':`<button type="button" class="btn sm" data-ess="${esc(k)}" data-ess-l="${esc(label)}" data-ess-all="1">Show all pieces</button>`}${pickBar()}`);
+  PICK={kind:'ess',k,label,one:true,start:new Set([((S.settings.haveFor||{})[k]||{})[label]].filter(Boolean))}; PICK.sel=new Set(PICK.start); setTimeout(hydrateCuts,0); }
+/* "I have one" pickers (v1.78.0, owner 2026-12-05: "a confirmation button when adding what I have in my wardrobe to the
+   item that is recommended to buy"). A tap only selects (aria-pressed, check mark); Confirm saves and says what was
+   counted; Cancel or closing changes nothing. Style essentials and saved ideas take one piece, a season need several. */
+let PICK=null;
+function pickBar(){ return `<div class="row sheet-actions pickbar"><button type="button" class="btn primary" data-pickok="1" disabled>Confirm</button><button type="button" class="btn ghost" data-close>Cancel</button></div>`; }
+function pickTap(id){ if(!PICK) return; if(PICK.one){ const on=PICK.sel.has(id); PICK.sel.clear(); if(!on) PICK.sel.add(id); } else if(PICK.sel.has(id)) PICK.sel.delete(id); else PICK.sel.add(id);
+  document.querySelectorAll('#sheetRoot [data-own]').forEach(b=>{ const on=PICK.sel.has(b.dataset.own); b.setAttribute('aria-pressed',String(on)); const m=b.querySelector('.mark'); if(m) m.textContent=on?'✓':''; });
+  const same=PICK.sel.size===PICK.start.size&&[...PICK.sel].every(x=>PICK.start.has(x)); const ok=document.querySelector('#sheetRoot [data-pickok]'); if(ok) ok.disabled=same; }
+function pickConfirm(){ const P=PICK; if(!P) return; const ids=[...P.sel], names=ids.map(id=>(byId(id)||{}).name).filter(Boolean); const lab=I18N.tr(P.label);
+  if(P.kind==='ess') essChoose(P.k,P.label,ids[0]==null?null:ids[0]);
+  else if(P.kind==='idea') ideaHave(P.id,ids[0]||null);
+  else { needSetLinks(P.label,ids); closeSheet(); renderShop(); }
+  PICK=null; toast(names.length?I18N.tr(names.join(', ')+' counted for '+lab+'.'):I18N.tr('No piece counted for '+lab+'.')); }
 function essChoose(k,label,id){ const h=S.settings.haveFor||(S.settings.haveFor={}); const m=h[k]||(h[k]={});
   if(id==null){ delete m[label]; if(!Object.keys(m).length) delete h[k]; } else m[label]=id;
   saveCache(); queueSettingsSave(); closeSheet(); renderShop(); }
@@ -1760,9 +1780,10 @@ function openNeedGot(label){ const plan=seasonPlan(Date.now(),wxSet().lat); cons
       <div class="chips" role="group" aria-labelledby="need-q">${Array.from({length:Math.max(x.need,left)},(_,k)=>k+1).map(k=>`<button type="button" class="chip" data-needn="${k}" aria-pressed="${NEED.n===k}">${k}</button>`).join('')}</div>
       <button type="button" class="btn primary" data-needadd="1">Add to the closet</button>
       <p class="hint">Next you choose the color; a photo is optional.</p>
-      ${own.length?`<span class="lab">Or count pieces you already have</span><div class="needown">${own.map(i=>`<button type="button" class="lrow" data-needlink="${i.id}" aria-pressed="${linked.has(i.id)}"><span class="mark" aria-hidden="true">${linked.has(i.id)?'✓':''}</span><span class="t"><b data-notr>${esc(i.name)}</b></span></button>`).join('')}</div>`:''}
+      ${own.length?`<span class="lab">Or count pieces you already have</span><div class="needown" role="group">${own.map(i=>`<button type="button" class="lrow" data-own="${i.id}" aria-pressed="${linked.has(i.id)}"><span class="mark" aria-hidden="true">${linked.has(i.id)?'✓':''}</span><span class="t"><b data-notr>${esc(i.name)}</b></span></button>`).join('')}</div>`:''}
       ${auto.length?`<p class="hint"><span>Already counted</span> <span data-notr>${esc(auto.map(i=>i.name).join(', '))}</span></p>`:''}
-    </div>`,'need');
+    </div>${own.length?pickBar():''}`,'need');
+  PICK={kind:'season',label,one:false,start:new Set(linked)}; PICK.sel=new Set(PICK.start);
 }
 function needAdd(){ const label=NEED.label, n=NEED.n, tpl=NEED_TPL[label]||{cat:'other',warmth:2};
   closeSheet(); openEditor(null); Object.assign(ED.it,{name:I18N.tr(label),cat:tpl.cat,warmth:tpl.warmth,occ:['work','out','home','chores'],cond:5,bought:todayISO()},tpl.rain?{rain:true}:{});
@@ -2940,14 +2961,14 @@ async function wear(i){
 /* Log any combination: starts from the outfit on screen, then pick or unpick pieces from the closet. */
 let LG=null;
 function yesterdayISO(){ const d=new Date(Date.now()-DAY); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
-function openLog(empty){
-  const f=S.fits[S.sel]; const o=f&&!empty?hydrate(f.ids):null;
-  LG={day:todayISO(),occ:S.occ,sel:new Set(o?coreOf(o).concat(o.acc).map(x=>x.id):[]),adding:!!empty}; LG.first=new Set(LG.sel); drawLog();
+function openLog(empty,day){
+  const f=S.fits[S.sel]; const o=f&&!empty?hydrate(f.ids):null; day=day||todayISO();
+  LG={day,occ:day===todayISO()?S.occ:occForDay(new Date(Date.now()-DAY)),sel:new Set(o?coreOf(o).concat(o.acc).map(x=>x.id):[]),adding:!!empty}; LG.first=new Set(LG.sel); drawLog();
 }
 function drawLog(){ setTimeout(hydrateCuts,0); // the picks show cut-outs (Phase 12)
   const items=allItems().filter(isActive); const groups=CATS.map(c=>[c,items.filter(i=>i.cat===c.id)]).filter(([c,l])=>l.length);
   openSheet(sheetHead(LG.edit?'Correct what I wore':'What I wore')+`
-   <p class="hint">${LG.edit?'Shows what you logged. Tap pieces to add or remove them, then save. Wear counts are corrected.':LG.adding?'Tap what else you are wearing today, then log it.':'Starts with the outfit on screen. Tap pieces to add or remove them, then log.'}</p>
+   <p class="hint">${LG.edit?'Shows what you logged. Tap pieces to add or remove them, then save. Wear counts are corrected.':LG.day!==todayISO()?'Tap what you wore yesterday, then log it.':LG.adding?'Tap what else you are wearing today, then log it.':'Starts with the outfit on screen. Tap pieces to add or remove them, then log.'}</p>
    ${LG.edit?'':`<div class="field"><span class="lab">Day</span><div class="chips"><button class="chip" data-lgday="${todayISO()}" aria-pressed="${LG.day===todayISO()}">Today</button><button class="chip" data-lgday="${yesterdayISO()}" aria-pressed="${LG.day===yesterdayISO()}">Yesterday</button></div></div>`}
    <div class="field"><span class="lab">Occasion</span><div class="chips" style="flex-wrap:wrap">${OCCASIONS.map(o=>`<button class="chip" data-lgocc="${o.id}" aria-pressed="${LG.occ===o.id}">${o.label}</button>`).join('')}</div></div>
    ${groups.map(([c,l])=>`<div class="field"><span class="lab">${esc(c.label)}</span><div class="pickrow">${l.slice().sort((a,b)=>(LG.first.has(b.id)?1:0)-(LG.first.has(a.id)?1:0)).map(it=>`<button class="pick" data-lgit="${esc(it.id)}" aria-pressed="${LG.sel.has(it.id)}" aria-label="${esc(it.name)}"><span class="mini${it.cut||!thumbSrc(it)?' studio':''}">${smallPic(it)}</span><span class="pn">${esc(it.name)}</span></button>`).join('')}</div></div>`).join('')}
@@ -2956,7 +2977,10 @@ function drawLog(){ setTimeout(hydrateCuts,0); // the picks show cut-outs (Phase
 async function saveLog(){
   const list=[...LG.sel].map(byId).filter(Boolean); if(!list.length) return;
   const day=LG.day, occ=LG.occ; closeSheet();
-  if(await logWear(list,day,occ)) toast('Logged '+list.length+' piece'+(list.length===1?'':'s')+' for '+(day===todayISO()?'today':'yesterday')+'.');
+  if(!await logWear(list,day,occ)) return;
+  if(day===todayISO()){ toast('Logged '+list.length+' piece'+(list.length===1?'':'s')+' for today.'); return; }
+  S.fitKey=''; FITS_SEEN.clear(); S.ideas=null; renderOutfits();
+  toast(list.length===1?"Logged 1 piece for yesterday. Today's ideas updated.":"Logged "+list.length+" pieces for yesterday. Today's ideas updated.");
 }
 function todayLine(){
   const es=allLog().filter(e=>e.date===todayISO()); if(!es.length) return '';
@@ -3184,7 +3208,6 @@ document.addEventListener('click',async e=>{
   if(ds.dupMerge){ const [k,d]=ds.dupMerge.split('|'); t.disabled=true; dupMerge(k,d); return; }
   if(ds.dupCancel!==undefined){ const b=t.closest('.dupask'); if(b){ b.hidden=true; b.innerHTML=''; } return; }
   if(ds.essUndo!=null){ essChoose(ds.essUndo,ds.essL,null); toast('Undone.'); return; }
-  if(ds.essPick){ essChoose(ds.ess,ds.essL,ds.essPick); toast('Saved.'); return; }
   if(ds.ess!=null){ openEss(ds.ess,ds.essL,!!ds.essAll); return; }
   if(ds.dupOk){ dupNot(ds.dupOk); return; }
   if(ds.inspoWish!=null){ inspoWish(+ds.inspoWish); return; }
@@ -3205,6 +3228,8 @@ document.addEventListener('click',async e=>{
     case 'ideas': askIdeas(); return;
     case 'cropAll': cropAll(); return;
     case 'logOther': openLog(); return;
+    case 'logYesterday': openLog(true,yesterdayISO()); return;
+    case 'ydayOff': try{ localStorage.setItem('wearcycle.ydayOff',yesterdayISO()); }catch(e){} renderOutfits(); return;
     case 'palettes': openPalettes(); return;
     case 'palcustom': openPaletteCustom(); return;
     case 'suitsGo': case 'suitsBack': case 'suitsTry': case 'suitsDone': case 'suitsAgain': case 'suitsSave': case 'suitsOff': suitsAction(ds.act); return;
@@ -3262,7 +3287,10 @@ document.addEventListener('click',async e=>{
     case 'server': closeSheet(); showSetup(true); return;
   }
   if(LG && $('#sheetRoot').innerHTML){
-    if(ds.lgday){ LG.day=ds.lgday; drawLog(); return; }
+    if(ds.lgday){ const same=LG.sel.size===LG.first.size&&[...LG.sel].every(x=>LG.first.has(x));
+      if(ds.lgday!==todayISO()&&same) LG.sel=new Set(); else if(ds.lgday===todayISO()&&!LG.sel.size) LG.sel=new Set(LG.first);
+      if(ds.lgday!==LG.day) LG.occ=ds.lgday===todayISO()?S.occ:occForDay(new Date(Date.now()-DAY));
+      LG.day=ds.lgday; drawLog(); return; }
     if(ds.lgocc){ LG.occ=ds.lgocc; drawLog(); return; }
     if(ds.lgit){ const sc=document.querySelector('.sheet')?.scrollTop||0; LG.sel.has(ds.lgit)?LG.sel.delete(ds.lgit):LG.sel.add(ds.lgit); drawLog(); const sh=document.querySelector('.sheet'); if(sh) sh.scrollTop=sc; return; }
     if(ds.lgsave!==undefined){ if(LG&&LG.edit) saveLogEdit(); else saveLog(); return; }
@@ -3277,7 +3305,8 @@ document.addEventListener('click',async e=>{
   if(ds.needgot){ NEED=null; openNeedGot(ds.needgot); return; }
   if(ds.needn){ NEED.n=+ds.needn; document.querySelectorAll('[data-needn]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.needn===ds.needn))); return; }
   if(ds.needadd){ needAdd(); return; }
-  if(ds.needlink){ const cur=needLinks()[NEED.label]||[]; const id=ds.needlink; needSetLinks(NEED.label,cur.includes(id)?cur.filter(x=>x!==id):cur.concat(id)); openNeedGot(NEED.label); renderShop(); const b=document.querySelector(`[data-needlink="${id}"]`); if(b) b.focus(); return; }
+  if(ds.own&&t.closest('#sheetRoot')){ pickTap(ds.own); return; }
+  if(ds.pickok){ pickConfirm(); return; }
   if(t.hasAttribute&&t.hasAttribute('data-shopsec')){ const from=S.shopSec, id=ds.shopsec||null, wide=shopWide(); openShopSec(id);
     if(wide){ const r=document.querySelector(`[data-shopsec="${id}"]`); if(r) r.focus({preventScroll:true}); }
     if(!wide){ window.scrollTo(0,0); const f=id?document.querySelector('#h-sec'):document.querySelector(`[data-shopsec="${from}"]`); if(f){ if(id) f.setAttribute('tabindex','-1'); f.focus({preventScroll:!id}); if(!id) f.scrollIntoView({block:'center'}); } }
