@@ -201,12 +201,18 @@ function accWeatherOk(a,wx){
 }
 function needsLayer(wx){ if(!wx) return false; return wxFeel(wx).lo<15 || wxWet(wx); }
 const deg=t=>Math.round(t)+'°';
+// Below this feels-like temperature shorts are left out of suggestions (Sport excepted).
+const SHORTS_MIN=10;
+// Shorts by name, in English or French ("short"), and bermudas; a short skirt is not counted.
+const legsBare=i=>{ const n=String(i.name||''); return /\b(shorts?|bermudas?)\b/i.test(n)&&!/\bskirts?\b/i.test(n); };
 function weatherScore(o,wx,occ){
   const r=[]; let s=0; const {lo,hi}=wxFeel(wx);
   const body=[o.top,o.bottom,o.onepiece].filter(Boolean), outer=o.outer, coat=outer&&o.coat;
+  const cold=o.bottom&&occ!=='sport'&&lo<SHORTS_MIN&&legsBare(o.bottom);
+  if(cold){ s-=lo<5?3:2; r.push({t:o.bottom.name+' are too cold for '+deg(lo),neg:1}); }
   if(lo<12&&coat){ s+=1.5; r.push({t:outer.name+' under '+coat.name+' suits '+deg(lo)}); }
   else if(lo<12){
-    if(o.bottom && warmthOf(o.bottom)===1){ s-=lo<5?3:2; r.push({t:o.bottom.name+' is too light for '+deg(lo),neg:1}); }
+    if(o.bottom && !cold && warmthOf(o.bottom)===1){ s-=lo<5?3:2; r.push({t:o.bottom.name+' is too light for '+deg(lo),neg:1}); }
     if(!outer){
       const tw=Math.min(3,warmthOf(o.top||o.onepiece||{})+(o.under?1:0));
       if(lo<5){ s-=2; r.push({t:'No outer layer for '+deg(lo),neg:1}); }
@@ -401,6 +407,9 @@ function suggest(items,occ,ctx,opts){
     if(c==='top') by.top=[pin]; else if(c==='bottom'){ by.bottom=[pin]; by.onepiece=[]; } else if(c==='onepiece'){ by.onepiece=[pin]; by.top=[]; by.bottom=[]; }
     else if(c==='shoes') by.shoes=[pin]; else if(c==='outerwear'){ by.outerwear=[pin]; opts=Object.assign({},opts,{layer:true}); } }
   let tops=by.top||[], bottoms=by.bottom||[], ones=by.onepiece||[];
+  // Shorts stay out below 10° feels-like, except for Sport and a pinned piece (owner, 2026-12-06). If nothing else is left
+  // to wear on the legs, they stay in, and weatherScore says they are too cold.
+  if(ctx.wx&&occ!=='sport'&&wxFeel(ctx.wx).lo<SHORTS_MIN){ const long=bottoms.filter(i=>i===pin||!legsBare(i)); if(long.length||ones.length) bottoms=long; }
   // A custom palette is a firm choice (for example a photo shoot): every option is built from pieces in its colors.
   // Per category, if nothing in the palette fits the occasion, all pieces of that category stay in, so outfits are still built.
   const PC=ctx.palette==='custom'&&opts.strictPalette!==false?paletteOf('custom',ctx.paletteColors).colors:null;

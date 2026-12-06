@@ -151,4 +151,5 @@ I18N.add("ja",{
 "The ready list of a season now shows every item in your language (a label with a comma stayed in English).": "季節の「そろっているもの」がすべてあなたの言語で表示されるようになりました（カンマを含むラベルが英語のままでした）。",
 "When yesterday has nothing logged, Outfits shows \"Log yesterday\" under today's pick: it opens What I wore on Yesterday with nothing selected, and today's ideas are worked out again so those pieces rest.": "昨日の記録がないとき、コーデ画面の今日のおすすめの下に「昨日を記録」が表示されます。何も選ばれていない状態で「着たもの」を昨日で開き、記録後は今日のアイデアを計算し直して、それらのアイテムを休ませます。",
 "In Shop, choosing a piece you already have (for a style, a saved idea or a season need) now selects it first; Confirm saves it and says what was counted, Cancel changes nothing.": "買い物で手持ちのアイテム（スタイル、保存したアイデア、季節に必要なもの）を選ぶと、まず選択されるようになりました。「確定」で保存して数えた内容を表示し、「キャンセル」では何も変わりません。",
+"Shorts are no longer suggested when it feels colder than 10°, except for Sport, even when the shorts are set to Medium warmth. If you pick them yourself, the outfit says they are too cold.": "体感温度が10°未満のときは、短パンの暖かさが「中間」に設定されていても、スポーツ以外では提案されなくなりました。自分で選んだ場合は、寒すぎることがコーデに表示されます。",
 });
