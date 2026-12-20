@@ -348,6 +348,19 @@ body:has(#camRoot .cam) .toast{top:calc(76px + env(safe-area-inset-top,0px));bot
 .colors .ccadd[aria-expanded="true"]{border-color:var(--ink)}
 /* Custom color panel in the piece editor (v1.74.0) */
 .ccpanel{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);display:flex;flex-direction:column;gap:12px}
+/* Adjust photo (v1.80.0): preview, five sliders (44px tall to touch), then Use, Reset, Cancel */
+.adjpanel{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);display:flex;flex-direction:column;gap:6px}
+.adjpanel>b{font-size:15px}
+.adjview{display:grid;place-items:center;min-height:120px;border-radius:10px;overflow:hidden;background:radial-gradient(120% 90% at 50% 40%,var(--canvas-1) 0%,var(--canvas-2) 100%)}
+.adjview canvas{display:block;max-width:100%;max-height:300px;width:auto;height:auto}
+.adjview .hint{margin:0}
+.adjgrid{display:grid;grid-template-columns:minmax(0,max-content) minmax(96px,1fr) 3.2em;align-items:center;column-gap:10px}
+.adjrow{display:contents}
+.adjrow label{font-size:13.5px;font-weight:600;color:var(--ink)}
+.adjrow input[type=range]{width:100%;min-height:44px;margin:0;accent-color:var(--ink)}
+.adjrow output{font-size:13px;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+.adjpanel .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.adjpanel>.hint{margin:0}
 .cc-top{display:flex;gap:12px;align-items:center}
 .cc-sw{width:48px;height:48px;border-radius:50%;border:2px solid var(--line);flex:none}
 .cc-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
@@ -1385,6 +1398,7 @@ button.idea.shop .go{align-self:flex-end;margin-top:4px}
   .sheet.gsheet{max-width:min(1040px,calc(100vw - 48px))}
   .gbody{display:grid;grid-template-columns:minmax(0,3fr) minmax(300px,2fr);gap:24px;align-items:start} /* details keep 300px for the 5-step controls in narrow windows */
   .gmedia{position:sticky;top:0;z-index:1}
+  .gmedia:has(.adjpanel){position:static} /* the panel can be taller than the window */
   .ginfo{font-size:15px;color:var(--ink)}
   .gpic{aspect-ratio:4/5;max-height:calc(88vh - 200px);max-height:calc(88svh - 200px);min-height:150px}
 }

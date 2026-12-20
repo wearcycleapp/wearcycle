@@ -1,6 +1,6 @@
 /* Wearcycle app: UI, camera, Supabase storage and Claude calls. Pure scoring rules live in logic.js. */
 'use strict';
-const APP_VERSION='1.79.0';
+const APP_VERSION='1.80.0';
 const {PALETTES,paletteOf,CATS,CAT,ACCESSORY,GARMENT,OCCASIONS,OCC,COND,FORM,COLORS,colorName,DAY,
   daysSince,notPicked,isActive,primary,effectiveOccasions,eligible,coreOf,scoreOutfit,makeRng,suggest,swapCandidates,careFlags,gaps,versatility,
   warmthOf,rainReady,wxFeel,wxWet,needsLayer,needsBase,layeredOver,SEASONS,seasonPlan,seasonChecklist,seasonRotation,HOLIDAYS,upcomingHolidays,STYLES,STYLE_IDS,setDept,styleDesc,pieceStyles,learnStyles,essentials,canOpen,canUnder,needsBelt,beltPool,washEvery,NOWASH,repairOk,REPAIR_OCC,DRESS_CODES,setDressCode,workOk,formalOk,midLayer,coatOk}=WardrobeLogic;
@@ -1995,7 +1995,7 @@ function openEditor(id){
   ED={more:!base,id:base?base.id:null,it:base?Object.assign({},base):{name:'',cat:'top',colors:[],formality:2,occ:[],cond:4,bought:'',notes:''},blob:null,preview:'',ai:null,busy:false,confirmDel:false};
   drawEditor();
 }
-function drawEditor(){ setTimeout(()=>{ hydrateCuts(); if(ED&&ED.cc&&ED.cc.photo) ccLoadPhoto(); },0);
+function drawEditor(){ setTimeout(()=>{ hydrateCuts(); if(ED&&ED.cc&&ED.cc.photo) ccLoadPhoto(); if(ED&&ED.adj) adjDraw(); },0);
   const it=ED.it; const pv=ED.cropChanged?ED.thumb:(ED.preview||thumbSrc(it)); const hasPic=!!(ED.blob||it.photo)&&!isEx(it); const cropped=ED.cropChanged?!!ED.newBox:!!it.box;
   const colorBtns=Object.entries(COLORS).map(([k,v])=>{ const ix=(it.colors||[]).indexOf(k); return `<button type="button" data-color="${k}" aria-pressed="${ix>=0}" aria-label="${colorName(k)}${ix>=0?', choice '+(ix+1):''}" title="${colorName(k)}" style="background:${ix>=0?shadeOf(it,k):v.hex}">${ix>=0?`<span class="ord">${ix+1}</span>`:''}</button>`; }).join('');
   const seg=(key,labels)=>`<div class="seg">${[1,2,3,4,5].map(n=>`<button type="button" data-seg="${key}" data-v="${n}" aria-pressed="${(it[key]??(key==='cond'?4:3))===n}"><b>${n}</b><span>${key==='cond'?labels[n]:labels[n].split(' ')[0]}</span></button>`).join('')}</div>`;
@@ -2004,10 +2004,10 @@ function drawEditor(){ setTimeout(()=>{ hydrateCuts(); if(ED&&ED.cc&&ED.cc.photo
    ${isEx(it)?'<p class="hint"><span class="ex">Example</span> Changes to example items are not saved.</p>':''}
    <div class="gbody"><div class="gmedia">
    <div class="gpic ${pv||it.photo?'zoomable':''} ${showCut||!pv?'studio':''}" ${pv||it.photo?`data-view="${esc(ED.id||'')}" role="button" aria-label="See full size"`:''}>${pv?`<img ${showCut?`data-cut="${esc(it.id)}"`:''} ${saved&&!showCut?`data-pick="${esc(it.id)}"`:''} src="${esc(pv)}" alt="">`:glyph(it)}${pv?`<span class="zoomhint" aria-hidden="true">${ZOOM_ICON}</span>`:''}</div>
-     <div class="gacts"><button type="button" class="btn sm" data-photo="cam">Take photo</button><button type="button" class="btn sm ghost" data-photo="gal">Choose photo</button>
+     <div class="gacts"><button type="button" class="btn sm" data-photo="cam">Take photo</button><button type="button" class="btn sm ghost" data-photo="gal">Choose photo</button>${hasPic?`<button type="button" class="btn sm ghost" data-adjopen="1" aria-expanded="${!!ED.adj}" aria-controls="adjpanel" ${ED.busy?'disabled':''}>Adjust photo</button>`:''}
      ${(ED.blob||(it.review&&it.photo&&!isEx(it)))&&claudeOn()?`<button type="button" class="btn sm primary" data-ai="tag" ${ED.busy?'disabled':''}>${ED.busy&&!ED.saving?'Reading photo…':'Fill in automatically'}</button>`:''}
      ${ED.id&&!ED.blob&&needsCut(it)?(CUT.queue.includes(it.id)?'<span class="hint">Cut-out in progress…</span>':`<button type="button" class="btn sm primary" data-cutmake="1">${it.cut?'Make cut-out again':'Make cut-out'}</button>${it.cut?'<span class="hint">The saved cut-out could not be loaded.</span>':''}${!it.photo?'<span class="hint">Only a small preview of this photo is saved, so the cut-out will be soft. Choose the photo again for a sharper one.</span>':''}${CUT.failed[it.id]?`<span class="hint">Last try failed: ${esc(CUT.failed[it.id].slice(0,80))}</span>`:''}`):(ED.id&&!ED.blob&&it.cut&&!isEx(it)?`<button type="button" class="btn sm" data-cutredo="1" ${CUT.busy?'disabled':''}>Redo cut-out</button>`:'')}
-</div></div><div class="gside">
+</div>${ED.adj&&hasPic?adjPanel():''}</div><div class="gside">
    ${ED.ai?`<div class="ai">${ED.ai}</div>`:''}
    ${ED.id&&!ED.blob&&it.cat!=='socks'?`<button type="button" class="btn sm" data-pinsee="${esc(it.id)}" style="align-self:flex-start;margin:0 0 10px">See outfits with this</button>`:''}
    <div class="field"><label for="f-name">Name</label><input type="text" id="f-name" value="${esc(it.name)}" placeholder="e.g. White oxford shirt" maxlength="60"></div>
@@ -2045,7 +2045,7 @@ function drawEditor(){ setTimeout(()=>{ hydrateCuts(); if(ED&&ED.cc&&ED.cc.photo
 }
 function readEditorFields(){ if(!ED) return; const it=ED.it, g=s=>$(s); if(g('#f-rain')) it.rain=g('#f-rain').checked; if(g('#f-open')) it.open=g('#f-open').checked; if(g('#f-belt')) it.belt=g('#f-belt').checked; if(g('#f-graphic')) it.graphic=g('#f-graphic').checked; if(g('#f-dirty')){ const d=g('#f-dirty').checked; if(d!==!!it.dirty){ it.dirty=d; if(d) it.dirtyOn=todayISO(); else { it.wearsSinceWash=0; delete it.dirtyOn; } } } if(g('#f-repair')){ const r=g('#f-repair').checked; if(r&&!it.repair){ it.repair=true; it.repairOn=todayISO(); } if(!r&&it.repair){ delete it.repair; delete it.repairNote; delete it.repairOn; delete it.repairOk; } } if(it.repair&&g('#f-repairNote')) it.repairNote=g('#f-repairNote').value.trim(); if(it.repair&&g('#f-repairOk')) it.repairOk=g('#f-repairOk').checked; if(g('#f-inner')) it.inner=g('#f-inner').checked; if(g('#f-base')) it.base=g('#f-base').checked; if(g('#f-name')) it.name=g('#f-name').value.trim(); if(g('#f-cat')) it.cat=g('#f-cat').value; if(g('#f-bought')) it.bought=g('#f-bought').value; if(g('#f-notes')) it.notes=g('#f-notes').value.trim(); if(g('#f-price')){ const v=parseFloat(g('#f-price').value); if(isFinite(v)&&v>=0) it.price=Math.round(v*100)/100; else delete it.price; } }
 async function editorSetPhoto(blob){
-  try{ const p=await prepare(blob); if(!ED) return; ED.blob=p.full; ED.med=p.med; ED.thumb=p.thumb; ED.newBox=null; ED.cropChanged=false; if(ED.preview) URL.revokeObjectURL(ED.preview); ED.preview=URL.createObjectURL(p.full); ED.ai=null;
+  try{ const p=await prepare(blob); if(!ED) return; ED.blob=p.full; ED.med=p.med; ED.thumb=p.thumb; ED.newBox=null; ED.cropChanged=false; if(ED.preview) URL.revokeObjectURL(ED.preview); ED.preview=URL.createObjectURL(p.full); ED.ai=null; ED.cutBlob=null; ED.adj=null;
     if(!claudeOn()&&!(ED.it.colors||[]).length){ const g=await guessColors(p.full).catch(()=>[]); if(ED&&g.length){ ED.it.colors=[g[0]]; ED.ai='Main color guessed on your phone: '+colorName(g[0])+(g.length>1?' (or maybe '+g.slice(1).map(colorName).join(', ')+')':'')+'. Check it, then set the category and occasions.'; } } }
   catch(e){ toast('That image could not be opened.'); }
   if(ED) drawEditor();
@@ -2063,6 +2063,75 @@ function ccSet(h){ if(!ED||!ED.cc) return; ED.cc.hex=h.toLowerCase(); const g=id
   if(g('cc-sw')) g('cc-sw').style.background=h; if(g('cc-hex')) g('cc-hex').textContent=h.toUpperCase(); if(g('cc-n')) g('cc-n').textContent=ccCounts(h);
   if(g('cc-in')&&g('cc-in').value!==h.toLowerCase()) g('cc-in').value=h.toLowerCase(); }
 let CC_IMG=null;
+/* Adjust photo (v1.80.0, owner 2026-12-20: "edit the photo ... brightness, contrast, saturation, hue ... to be able
+   to adjust a bad photo"; chose these four plus Color warmth, and "Replace it"). A panel in the editor's photo column:
+   a preview on a canvas and five sliders. The pixels are worked out by the app (adjPixels), not the canvas filter,
+   which Safari does not support (MDN: CanvasRenderingContext2D.filter, not Baseline), so the preview and the saved
+   photo match on every browser. "Use these changes" makes the edited photo the editor's new photo (as Choose photo
+   does) with the crop kept, and the cut-out gets the same edit; Save stores them in place of the old files. */
+const ADJ=[['b','Brightness',-100,100],['c','Contrast',-100,100],['s','Saturation',-100,100],['h','Hue',-180,180],['w','Color warmth',-100,100]];
+const adjZero=()=>({b:0,c:0,s:0,h:0,w:0});
+const adjSame=v=>ADJ.every(([k])=>!v[k]);
+function adjPanel(){ const v=ED.adj.v;
+  return `<div class="adjpanel" id="adjpanel" role="group" aria-labelledby="adjH"><b id="adjH">Adjust photo</b>
+    <div class="adjview"><canvas id="adj-cv" role="img" aria-label="Preview"></canvas>${ED.adj.src?'':'<span class="hint">Loading the photo…</span>'}</div>
+    <div class="adjgrid">${ADJ.map(([k,l,mn,mx])=>`<div class="adjrow"><label for="adj-${k}">${l}</label><input type="range" id="adj-${k}" data-adj="${k}" min="${mn}" max="${mx}" step="1" value="${v[k]}"><output for="adj-${k}" data-notr>${v[k]>0?'+':''}${v[k]}</output></div>`).join('')}</div>
+    <div class="row"><button type="button" class="btn sm primary" data-adjuse="1" ${adjSame(v)||ED.busy||!ED.adj.src?'disabled':''}>Use these changes</button><button type="button" class="btn sm" data-adjreset="1" ${adjSame(v)?'disabled':''}>Reset</button><button type="button" class="btn sm ghost" data-adjcancel="1">Cancel</button></div>
+    <p class="hint">${ED.it.cut&&!isEx(ED.it)&&(!ED.blob||ED.cutBlob)?'Save replaces the photo and its cut-out with the adjusted ones.':'Save replaces the photo with the adjusted one.'}</p></div>`; }
+// The photo the panel edits: the one chosen in the editor, else the saved photo, else the small preview.
+async function adjSource(){ if(ED.blob) return ED.blob;
+  if(ED.it.photo){ try{ return await photoBlob(ED.it.photo); }catch(e){} }
+  const t=ED.it.thumb; if(t) return await (await fetch(t)).blob(); throw new Error('no photo'); }
+async function adjOpen(){ ED.adj={v:adjZero(),src:null}; drawEditor(); const a=ED.adj;
+  try{ const bm=await decode(await adjSource()); const cv=drawScaled(bm,560); if(bm.close) bm.close();
+    if(!ED||ED.adj!==a) return; a.src=cv.getContext('2d',{willReadFrequently:true}).getImageData(0,0,cv.width,cv.height); readEditorFields(); drawEditor(); }
+  catch(e){ if(ED&&ED.adj===a){ ED.adj=null; readEditorFields(); drawEditor(); } toast('Could not load the photo.'); } }
+function adjDraw(){ const cv=document.getElementById('adj-cv'), a=ED&&ED.adj; if(!cv||!a||!a.src) return;
+  if(cv.width!==a.src.width){ cv.width=a.src.width; cv.height=a.src.height; }
+  const out=new ImageData(new Uint8ClampedArray(a.src.data),a.src.width,a.src.height); adjPixels(out.data,a.v); cv.getContext('2d').putImageData(out,0,0); }
+let adjRaf=0;
+document.addEventListener('input',e=>{ const t=e.target; if(!ED||!ED.adj||!t.dataset||!t.dataset.adj) return;
+  const k=t.dataset.adj, n=Math.round(+t.value)||0; ED.adj.v[k]=n; const o=t.nextElementSibling; if(o) o.textContent=(n>0?'+':'')+n;
+  const same=adjSame(ED.adj.v); const u=document.querySelector('[data-adjuse]'), r=document.querySelector('[data-adjreset]');
+  if(u) u.disabled=same||ED.busy||!ED.adj.src; if(r) r.disabled=same;
+  cancelAnimationFrame(adjRaf); adjRaf=requestAnimationFrame(adjDraw); });
+// One pass per pixel: color warmth, brightness and contrast as a table per channel, then saturation and hue as one 3x3
+// matrix (the Filter Effects saturate and hue-rotate matrices, which keep the brightness of each color). Alpha is kept,
+// so a cut-out stays cut out.
+function adjPixels(d,v){
+  const C=v.c*1.28, f=(259*(C+255))/(255*(259-C)), wr=v.w*0.3, B=v.b*1.0;
+  const lut=ch=>{ const t=new Uint8ClampedArray(256); for(let i=0;i<256;i++){ let x=i+(ch===0?wr:ch===2?-wr:0)+B; t[i]=f*(x-128)+128; } return t; };
+  const L0=lut(0), L1=lut(1), L2=lut(2);
+  const sv=1+v.s/100, a=v.h*Math.PI/180, co=Math.cos(a), si=Math.sin(a);
+  const H=[.213+co*.787-si*.213,.715-co*.715-si*.715,.072-co*.072+si*.928,
+           .213-co*.213+si*.143,.715+co*.285+si*.140,.072-co*.072-si*.283,
+           .213-co*.213-si*.787,.715-co*.715+si*.715,.072+co*.928+si*.072];
+  const S=[.213+.787*sv,.715-.715*sv,.072-.072*sv, .213-.213*sv,.715+.285*sv,.072-.072*sv, .213-.213*sv,.715-.715*sv,.072+.928*sv];
+  const M=[0,1,2].flatMap(r=>[0,1,2].map(c=>S[r*3]*H[c]+S[r*3+1]*H[3+c]+S[r*3+2]*H[6+c]));
+  const id=!v.s&&!v.h;
+  for(let i=0;i<d.length;i+=4){ const r=L0[d[i]], g=L1[d[i+1]], b=L2[d[i+2]];
+    if(id){ d[i]=r; d[i+1]=g; d[i+2]=b; continue; }
+    d[i]=M[0]*r+M[1]*g+M[2]*b; d[i+1]=M[3]*r+M[4]*g+M[5]*b; d[i+2]=M[6]*r+M[7]*g+M[8]*b; } }
+async function adjBlob(blob,v,type,q){ const bm=await decode(blob); const cv=drawScaled(bm,4096); if(bm.close) bm.close();
+  const g=cv.getContext('2d',{willReadFrequently:true}), im=g.getImageData(0,0,cv.width,cv.height); adjPixels(im.data,v); g.putImageData(im,0,0);
+  return await new Promise((res,rej)=>cv.toBlob(b=>b?res(b):rej(new Error('encode')),type,q)); }
+// The saved cut-out as it is stored (not the display copy, which may be brightened for the screen).
+async function adjCutSource(it){ if(ED.cutBlob) return ED.cutBlob;
+  try{ const c=await caches.open('wearcycle-cutouts'); const hit=await c.match(cutKey(it.cut)); if(hit) return await hit.blob(); }catch(e){}
+  const {data}=await sb.storage.from('photos').download(it.cut); if(!data) throw new Error('no cut-out'); return data; }
+async function adjUse(){ const a=ED.adj, v=Object.assign({},a.v), it=ED.it; ED.busy=true; drawEditor();
+  try{ const src=await adjSource(); const out=await adjBlob(src,v,'image/jpeg',0.9);
+    let cut=null; if(it.cut&&!isEx(it)&&(!ED.blob||ED.cutBlob)){ try{ const cb=await adjCutSource(it); cut=await adjBlob(cb,v,cb.type==='image/png'?'image/png':'image/webp',0.92); }catch(e){ cut=null; } }
+    if(!ED) return; const box=ED.cropChanged?ED.newBox:it.box; const p=await prepare(out); if(!ED) return;
+    ED.blob=p.full; ED.med=p.med; ED.thumb=p.thumb; ED.newBox=null; ED.cropChanged=false;
+    if(validBox(box)){ try{ ED.thumb=await cropThumb(p.full,box); ED.newBox=box; }catch(e){} }
+    ED.cutBlob=cut; if(ED.preview) URL.revokeObjectURL(ED.preview); ED.preview=URL.createObjectURL(p.full);
+    ED.adj=null; ED.busy=false; drawEditor(); toast('Photo adjusted. Save to keep it.'); document.querySelector('[data-adjopen]')?.focus(); }
+  catch(e){ if(ED){ ED.busy=false; drawEditor(); } toast('Could not adjust the photo.'); } }
+async function adjUploadCut(it,blob){ const ext=blob.type==='image/png'?'png':'webp', path=UID+'/'+it.id+'-cut-'+Date.now().toString(36)+'.'+ext;
+  const {error}=await sb.storage.from('photos').upload(path,blob,{contentType:blob.type,upsert:false}); if(error) return null;
+  try{ const c=await caches.open('wearcycle-cutouts'); await c.put(cutKey(path),new Response(blob,{headers:{'Content-Type':blob.type,'X-Clean':'2'}})); }catch(e){}
+  return path; }
 async function ccLoadPhoto(){ const cv=document.getElementById('cc-cv'); if(!cv) return;
   const img=document.querySelector('#sheetRoot .gpic img'); const src=img&&img.src; if(!src){ toast('Could not load the photo.'); return; }
   try{ if(!CC_IMG||CC_IMG.src!==src){ const b=await (await fetch(src)).blob(); CC_IMG={src,bm:await createImageBitmap(b)}; }
@@ -2088,7 +2157,9 @@ async function saveEditor(){
   ED.busy=true; ED.saving=true; const ED_hadBlob=!!ED.blob; drawEditor();
   const now=todayISO(); let oldPhoto=null;
   if(!ED.id){ it.id=uuid(); it.created=now; it.status='active'; it.worn=0; it.wearsSinceCheck=0; it.lastCheck=now; }
-  if(ED.blob&&it.cut){ removePhoto(it.cut); it.cut=null; }
+  let oldCut=null;
+  if(ED.blob&&it.cut&&ED.cutBlob&&!isEx(it)){ const nc=await adjUploadCut(it,ED.cutBlob); if(nc){ oldCut=it.cut; it.cut=nc; } else { removePhoto(it.cut); it.cut=null; } }
+  else if(ED.blob&&it.cut){ removePhoto(it.cut); it.cut=null; }
   if(ED.blob||ED.cropChanged){ it.thumb=ED.thumb; if(ED.newBox) it.box=ED.newBox; else delete it.box; }
   if(ED.blob){
     if(!isEx(it)){ const u=await uploadPhotoMed(ED.blob,ED.med); if(u.path){ oldPhoto=it.photo; it.photo=u.path; if(u.med) it.med=u.med; else delete it.med; } }
@@ -2096,7 +2167,7 @@ async function saveEditor(){
   } else if(ED.id){ const cur=byId(ED.id); if(cur&&cur.med&&cur.photo===it.photo) it.med=cur.med; } // stored by another job while the editor was open
   delete it.review;
   const ok=await writeItem(it);
-  if(ok){ const need=ED.need; if(oldPhoto) removePhotoFiles(oldPhoto); closeSheet(); toast('Saved'); if(ED_hadBlob) autoCuts([byId(it.id)].filter(Boolean)); if(need) needAfterSave(need,it); }
+  if(ok){ const need=ED.need; if(oldPhoto) removePhotoFiles(oldPhoto); if(oldCut) removePhoto(oldCut); closeSheet(); toast('Saved'); if(ED_hadBlob) autoCuts([byId(it.id)].filter(Boolean)); if(need) needAfterSave(need,it); }
   else if(ED){ ED.busy=false; ED.saving=false; drawEditor(); }
 }
 async function deleteItem(){
@@ -3348,6 +3419,10 @@ document.addEventListener('click',async e=>{
   if(ds.step){ changeSetting(ds.step, SETDEF[ds.step].get(S.settings)+(+ds.d)*SETDEF[ds.step].step); return; }
   if(ds.preset){ changeSetting(ds.preset,+ds.v); return; }
   if(ED){
+    if(ds.adjopen){ readEditorFields(); if(ED.adj){ ED.adj=null; drawEditor(); } else adjOpen(); return; }
+    if(ds.adjreset){ ED.adj.v=adjZero(); readEditorFields(); drawEditor(); return; }
+    if(ds.adjcancel){ readEditorFields(); ED.adj=null; drawEditor(); document.querySelector('[data-adjopen]')?.focus(); return; }
+    if(ds.adjuse){ readEditorFields(); adjUse(); return; }
     if(ds.ccopen){ readEditorFields(); if(ED.cc) ED.cc=null; else { const c0=(ED.it.colors||[])[0]; ED.cc={hex:c0?shadeOf(ED.it,c0).toLowerCase():'#808080'}; } drawEditor(); const pn=ED.cc&&document.querySelector('#ccpanel'); if(pn) pn.scrollIntoView({block:'nearest'}); return; }
     if(ds.ccphoto){ ED.cc.photo=!ED.cc.photo; readEditorFields(); drawEditor(); return; }
     if(ds.ccclose){ readEditorFields(); ED.cc=null; drawEditor(); const b=document.querySelector('[data-ccopen]'); if(b) b.focus(); return; }
