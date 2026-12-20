@@ -857,6 +857,7 @@ I18N.load("tl",{
 "Back to the suggested outfit.": "Ibinalik sa mungkahing outfit.",
 "Swapped in {a}.": "Pinalitan ng {a}.",
 "Tap a piece to see it or swap it": "I-tap ang isang piraso para makita o palitan",
+"Swipe the pictures for other outfits. Tap a piece to see it or swap it.": "I-swipe ang mga larawan para sa ibang outfit. I-tap ang isang piraso para makita o palitan ito.",
 "Tap to see it": "I-tap para makita",
 "Swap for another": "Palitan ng iba",
 "Open item": "Buksan ang item",

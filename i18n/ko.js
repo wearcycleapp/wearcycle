@@ -857,6 +857,7 @@ I18N.load("ko",{
 "Back to the suggested outfit.": "추천 코디로 되돌렸어요.",
 "Swapped in {a}.": "{a}(으)로 바꿨어요.",
 "Tap a piece to see it or swap it": "아이템을 누르면 크게 보거나 바꿀 수 있어요",
+"Swipe the pictures for other outfits. Tap a piece to see it or swap it.": "사진을 밀어서 다른 코디를 보세요. 아이템을 탭하면 보거나 바꿀 수 있어요.",
 "Tap to see it": "눌러서 크게 보기",
 "Swap for another": "다른 아이템으로 바꾸기",
 "Open item": "아이템 열기",

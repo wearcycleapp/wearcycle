@@ -857,6 +857,7 @@ I18N.load("hi",{
 "Back to the suggested outfit.": "सुझाए गए आउटफ़िट पर वापस।",
 "Swapped in {a}.": "{a} लगाया गया।",
 "Tap a piece to see it or swap it": "देखने या बदलने के लिए किसी पीस पर टैप करें",
+"Swipe the pictures for other outfits. Tap a piece to see it or swap it.": "दूसरे आउटफ़िट देखने के लिए तस्वीरों को स्वाइप करें। किसी पीस को देखने या बदलने के लिए उस पर टैप करें।",
 "Tap to see it": "देखने के लिए टैप करें",
 "Swap for another": "दूसरा पीस लगाएँ",
 "Open item": "आइटम खोलें",

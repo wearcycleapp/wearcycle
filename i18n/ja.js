@@ -857,6 +857,7 @@ I18N.load("ja",{
 "Back to the suggested outfit.": "おすすめのコーデに戻しました。",
 "Swapped in {a}.": "{a}に変更しました。",
 "Tap a piece to see it or swap it": "アイテムをタップすると拡大・変更できます",
+"Swipe the pictures for other outfits. Tap a piece to see it or swap it.": "写真をスワイプすると他のコーデを表示します。アイテムをタップすると表示・入れ替えができます。",
 "Tap to see it": "タップで拡大",
 "Swap for another": "別のアイテムに変更",
 "Open item": "アイテムを開く",

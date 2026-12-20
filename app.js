@@ -1,6 +1,6 @@
 /* Wearcycle app: UI, camera, Supabase storage and Claude calls. Pure scoring rules live in logic.js. */
 'use strict';
-const APP_VERSION='1.78.1';
+const APP_VERSION='1.79.0';
 const {PALETTES,paletteOf,CATS,CAT,ACCESSORY,GARMENT,OCCASIONS,OCC,COND,FORM,COLORS,colorName,DAY,
   daysSince,notPicked,isActive,primary,effectiveOccasions,eligible,coreOf,scoreOutfit,makeRng,suggest,swapCandidates,careFlags,gaps,versatility,
   warmthOf,rainReady,wxFeel,wxWet,needsLayer,needsBase,layeredOver,SEASONS,seasonPlan,seasonChecklist,seasonRotation,HOLIDAYS,upcomingHolidays,STYLES,STYLE_IDS,setDept,styleDesc,pieceStyles,learnStyles,essentials,canOpen,canUnder,needsBelt,beltPool,washEvery,NOWASH,repairOk,REPAIR_OCC,DRESS_CODES,setDressCode,workOk,formalOk,midLayer,coatOk}=WardrobeLogic;
@@ -1111,11 +1111,11 @@ const UNDO_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 const SHARE_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
 const CHEV_D='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
 // Header of the selected outfit: rank (the #1 pick in coral), title, style, match label; Adjust on the right.
-function fitHead(f,i){ const m=match(f); const title=f.edited?'Your version':i===0?(f.planned?'Planned last night':S.when?'Tomorrow’s pick':'Today’s pick'):'Option '+f.rank;
-  return `<header class="fit-h"><span class="rank ${i===0&&!f.edited?'top':''}" aria-hidden="true">${pad2(f.rank)}</span><span class="rk-l"><b>${title}${f.style&&STYLES[f.style]?`<em class="stylepill">${STYLES[f.style].label}</em>`:''}</b><span>${m.label}${bars(m.bars)}</span></span>
+function fitHead(f,i,count){ const m=match(f); const title=f.edited?'Your version':i===0?(f.planned?'Planned last night':S.when?'Tomorrow’s pick':'Today’s pick'):'Option '+f.rank;
+  return `<header class="fit-h"><span class="rank ${i===0&&!f.edited?'top':''}" aria-hidden="true">${pad2(f.rank)}</span><span class="rk-l"><b>${title}${f.style&&STYLES[f.style]?`<em class="stylepill">${STYLES[f.style].label}</em>`:''}</b><span>${m.label}${bars(m.bars)}${count?`<em class="ofn">${i+1} of ${S.fits.length}</em>`:''}</span></span>
     <button class="iconbtn" data-act="adjust" aria-label="Adjust: outer layer, view and palette">${ADJ_ICON}</button></header>`; }
 function tapBar(f,i){ return f.edited&&f.orig?`<div class="editbar"><span>You changed this outfit.</span><button class="btn sm" data-revert="${i}">${UNDO_ICON}Back to suggestion</button></div>`
-  :`<p class="taphint">${SWAP_ICON}<span>Tap a piece to see it or swap it</span></p>`; }
+  :`<p class="taphint">${SWAP_ICON}<span>${S.fits.length>1&&!dirB()?'Swipe the pictures for other outfits. Tap a piece to see it or swap it.':'Tap a piece to see it or swap it'}</span></p>`; }
 function ctaRow(f,i){ return `<div class="ctarow">${S.when?(planHas(f)?'<button class="worn-ok linkish" data-act="unplan">✓ Planned for tomorrow · Undo</button>':`<button class="btn cta grow" data-plan="${i}">Plan for tomorrow</button>`):f.worn?'<button class="worn-ok linkish" data-act="todaylog">✓ Logged as worn today · Correct</button>':`<button class="btn cta grow" data-wear="${i}">Wear this</button>`}
   <button class="btn iconb" data-act="share" aria-label="Share this outfit">${SHARE_ICON}</button></div>`; }
 function addRow(f,i,o){
@@ -1132,14 +1132,21 @@ function rankNote(){ return `<p class="hint">Ranked by color harmony, dress leve
 // then the tap hint (or Back to suggestion), the first reason (a note first, if there is one) and "N more reasons".
 function heroCard(f,i){
   const o=hydrate(f.ids), rs=reasonsOf(f,o), first=rs.find(r=>r.neg)||rs[0], rest=rs.filter(r=>r!==first);
-  return `<article class="fit hero kitv">${fitHead(f,i)}
-    <div class="herokit" data-swipe="1">${viewNow()==='board'?flatlay(o,i,true):kitHtml(o,i)}</div>
+  const many=S.fits.length>1;
+  return `<article class="fit hero kitv">${fitHead(f,i,many)}
+    <div class="herokit" data-swipe="1">${kitNav(viewNow()==='board'?flatlay(o,i,true):kitHtml(o,i),many)}</div>
     <div class="herometa">${ctaRow(f,i)}${tapBar(f,i)}${addRow(f,i,o)}
       ${first?`<ul class="why why1">${whyLi(first)}</ul>`:''}
       <details class="whybox"><summary>${rest.length?(rest.length===1?'1 more reason':rest.length+' more reasons'):'Why this outfit?'}${notesPill(rest.filter(r=>r.neg).length)}${CHEV_D}</summary>${rest.length?`<ul class="why">${rest.map(whyLi).join('')}</ul>`:''}${rankNote()}</details>
       ${paletteStrip(o)}${cutNote(o)}
       <button class="linkbtn" data-act="logOther">Wore something else? Log it</button></div></article>${ydayNote()}`;
 }
+/* Phones (v1.79.0, owner 2026-12-20: "there are no instructions or arrows to click, so any user won't know what to do
+   to see the other outfits"): ‹ and › at the sides of the main pictures (or the board) step through the options, as a
+   swipe does; "2 of 4" sits by the match label. Inside the kit's first element, so they center on its pictures. */
+function kitNav(html,many){ if(!many) return html;
+  const nav=`<button type="button" class="kitnav prev" data-step-opt="-1" aria-label="Previous option">${CHEV_L}</button><button type="button" class="kitnav next" data-step-opt="1" aria-label="Next option">${CHEV_R}</button>`;
+  return html.replace(/^(<div class="(?:kit|flatlay)\b[^>]*>)/,'$1'+nav); }
 /* Yesterday not logged (v1.78.0, owner 2026-12-05: "I forgot to log it and for today it is recommending several clothes
    that I wore yesterday"). Under today's pick, while the person logs outfits (one in the last 14 days) and nothing is
    logged for yesterday; ✕ hides it until the next day. It opens What I wore on Yesterday with nothing selected. */
