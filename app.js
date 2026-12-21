@@ -1,6 +1,6 @@
 /* Wearcycle app: UI, camera, Supabase storage and Claude calls. Pure scoring rules live in logic.js. */
 'use strict';
-const APP_VERSION='1.80.3';
+const APP_VERSION='1.80.4';
 const {PALETTES,paletteOf,CATS,CAT,ACCESSORY,GARMENT,OCCASIONS,OCC,COND,FORM,COLORS,colorName,DAY,
   daysSince,notPicked,isActive,primary,effectiveOccasions,eligible,coreOf,scoreOutfit,makeRng,suggest,swapCandidates,careFlags,gaps,versatility,
   warmthOf,rainReady,wxFeel,wxWet,needsLayer,needsBase,layeredOver,SEASONS,seasonPlan,seasonChecklist,seasonRotation,HOLIDAYS,upcomingHolidays,STYLES,STYLE_IDS,setDept,styleDesc,pieceStyles,learnStyles,essentials,canOpen,canUnder,needsBelt,beltPool,washEvery,NOWASH,repairOk,REPAIR_OCC,DRESS_CODES,setDressCode,workOk,formalOk,midLayer,coatOk}=WardrobeLogic;
@@ -1094,6 +1094,7 @@ function openReminders(){
    so Wear this stays in the first screen. Without such notes nothing changes. */
 function fitKit(){
   const hero=document.querySelector('#fits .fit.hero.kitv'); if(!hero||!hero.getClientRects().length) return;
+  fitOptNav(hero);
   hero.style.removeProperty('--kmax'); hero.style.removeProperty('--fmax');
   const cta=hero.querySelector('.ctarow'); if(!cta||!MQ_AUP.matches) return;
   const nav=document.querySelector('nav.tabs'), nr=nav&&nav.getClientRects().length?nav.getBoundingClientRect():null;
@@ -1134,8 +1135,8 @@ function heroCard(f,i){
   const o=hydrate(f.ids), rs=reasonsOf(f,o), first=rs.find(r=>r.neg)||rs[0], rest=rs.filter(r=>r!==first);
   const many=S.fits.length>1;
   return `<article class="fit hero kitv">${fitHead(f,i,many)}
-    <div class="herokit" data-swipe="1">${viewNow()==='board'?flatlay(o,i,true):kitHtml(o,i)}</div>
-    <div class="herometa">${ctaRow(f,i)}${navRow(tapBar(f,i),many)}${addRow(f,i,o)}
+    <div class="herokit" data-swipe="1">${viewNow()==='board'?flatlay(o,i,true)+(many?`<div class="kitsm">${optNav()}</div>`:''):kitHtml(o,i,many?optNav():'')}</div>
+    <div class="herometa">${ctaRow(f,i)}${tapBar(f,i)}${addRow(f,i,o)}
       ${first?`<ul class="why why1">${whyLi(first)}</ul>`:''}
       <details class="whybox"><summary>${rest.length?(rest.length===1?'1 more reason':rest.length+' more reasons'):'Why this outfit?'}${notesPill(rest.filter(r=>r.neg).length)}${CHEV_D}</summary>${rest.length?`<ul class="why">${rest.map(whyLi).join('')}</ul>`:''}${rankNote()}</details>
       ${paletteStrip(o)}${cutNote(o)}
@@ -1144,9 +1145,15 @@ function heroCard(f,i){
 /* Phones (v1.79.0, owner 2026-12-20: "there are no instructions or arrows to click, so any user won't know what to do
    to see the other outfits"): ‹ and › at the sides of the main pictures (or the board) step through the options, as a
    swipe does; "2 of 4" sits by the match label. v1.80.3 (owner 2026-12-21: "The arrows are over the recommended clothes.
-   Choose a different place for them"): they moved off the pictures to either side of the line under Wear this. */
-function navRow(inner,many){ if(!many) return inner;
-  return `<div class="navrow"><button type="button" class="kitnav prev" data-step-opt="-1" aria-label="Previous option">${CHEV_L}</button>${inner}<button type="button" class="kitnav next" data-step-opt="1" aria-label="Next option">${CHEV_R}</button></div>`; }
+   Choose a different place for them"): moved under Wear this; v1.80.4 (owner 2026-12-21: "Could they be at the end so
+   that clothes are lining up like they always did and the arrows use the empty space at the bottom right?"): the
+   last cell pair of the small pieces' grid, after the shoes and accessories, so every picture keeps its place. */
+// With one free cell at the end of the small pieces' row, the arrows stack in it; with two or more they sit side by side
+// in the last two; with none they take a row of their own, at the right.
+function fitOptNav(hero){ const nav=hero.querySelector('.optnav'), g=nav&&nav.parentElement; if(!g) return;
+  const cols=getComputedStyle(g).gridTemplateColumns.split(' ').filter(Boolean).length, n=g.children.length-1;
+  const free=n?(n%cols?cols-n%cols:0):cols; nav.classList.toggle('stack',free===1); }
+function optNav(){ return `<div class="optnav"><button type="button" class="kitnav prev" data-step-opt="-1" aria-label="Previous option">${CHEV_L}</button><button type="button" class="kitnav next" data-step-opt="1" aria-label="Next option">${CHEV_R}</button></div>`; }
 /* Yesterday not logged (v1.78.0, owner 2026-12-05: "I forgot to log it and for today it is recommending several clothes
    that I wore yesterday"). Under today's pick, while the person logs outfits (one in the last 14 days) and nothing is
    logged for yesterday; ✕ hides it until the next day. It opens What I wore on Yesterday with nothing selected. */
@@ -1272,13 +1279,13 @@ let fitRaf=0; window.addEventListener('resize',()=>{ cancelAnimationFrame(fitRaf
 if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>{ fitLooks(); fitKit(); });
 // The kit (direction A): the main garments as 4:5 pictures with category and name, then shoes, belt and
 // accessories in one row with their names. A dress alone brings the shoes up to the main row.
-function kitHtml(o,i){
+function kitHtml(o,i,nav){
   const main=[o.coat&&['coat',o.coat],o.outer&&['outer',o.outer],o.onepiece?['onepiece',o.onepiece]:o.top&&['top',o.top],o.under&&['under',o.under],!o.onepiece&&o.bottom&&['bottom',o.bottom]].filter(Boolean);
   const small=(o.shoes?[['shoes',o.shoes]]:[]).concat(o.acc.map((a,k)=>['acc'+k,a]));
   if(main.length<2&&small.length&&small[0][0]==='shoes') main.push(small.shift());
   const kind=(slot,it)=>slot==='coat'?'Coat':slot==='outer'?'Layer':slot==='under'?'Underneath':(slot==='top'&&o.under&&canOpen(o.top))?'Top, worn open':CAT[it.cat].label;
   const piece=(slot,it,big)=>`<button class="kt${big?'':' sm'}" data-swap="${i}" data-slot="${slot}" aria-label="${esc(CAT[it.cat].label)}: ${esc(it.name)}. Tap to see it"><span class="kpic">${kitPic(it,big)}</span><span class="kn" aria-hidden="true">${big?`<span class="k">${esc(kind(slot,it))}</span>`:''}<span class="nm" data-notr>${esc(it.name)}</span></span></button>`;
-  return `<div class="kit n${main.length}" data-swipe="1">${main.map(([s,it])=>piece(s,it,1)).join('')}</div>${small.length?`<div class="kitsm">${small.map(([s,it])=>piece(s,it,0)).join('')}</div>`:''}`;
+  return `<div class="kit n${main.length}" data-swipe="1">${main.map(([s,it])=>piece(s,it,1)).join('')}</div>${small.length||nav?`<div class="kitsm">${small.map(([s,it])=>piece(s,it,0)).join('')}${nav||''}</div>`:''}`;
 }
 // Pictures: the cut-out (on the cream canvas) wherever a piece has one, large or small (owner, 2026-10-27: one look
 // for the whole outfit); without one, the full photo where a piece is drawn large (hydratePhotos measures and
