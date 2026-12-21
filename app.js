@@ -1,6 +1,6 @@
 /* Wearcycle app: UI, camera, Supabase storage and Claude calls. Pure scoring rules live in logic.js. */
 'use strict';
-const APP_VERSION='1.80.0';
+const APP_VERSION='1.80.1';
 const {PALETTES,paletteOf,CATS,CAT,ACCESSORY,GARMENT,OCCASIONS,OCC,COND,FORM,COLORS,colorName,DAY,
   daysSince,notPicked,isActive,primary,effectiveOccasions,eligible,coreOf,scoreOutfit,makeRng,suggest,swapCandidates,careFlags,gaps,versatility,
   warmthOf,rainReady,wxFeel,wxWet,needsLayer,needsBase,layeredOver,SEASONS,seasonPlan,seasonChecklist,seasonRotation,HOLIDAYS,upcomingHolidays,STYLES,STYLE_IDS,setDept,styleDesc,pieceStyles,learnStyles,essentials,canOpen,canUnder,needsBelt,beltPool,washEvery,NOWASH,repairOk,REPAIR_OCC,DRESS_CODES,setDressCode,workOk,formalOk,midLayer,coatOk}=WardrobeLogic;
@@ -2119,15 +2119,15 @@ async function adjBlob(blob,v,type,q){ const bm=await decode(blob); const cv=dra
 async function adjCutSource(it){ if(ED.cutBlob) return ED.cutBlob;
   try{ const c=await caches.open('wearcycle-cutouts'); const hit=await c.match(cutKey(it.cut)); if(hit) return await hit.blob(); }catch(e){}
   const {data}=await sb.storage.from('photos').download(it.cut); if(!data) throw new Error('no cut-out'); return data; }
-async function adjUse(){ const a=ED.adj, v=Object.assign({},a.v), it=ED.it; ED.busy=true; drawEditor();
+async function adjUse(quiet){ const a=ED.adj, v=Object.assign({},a.v), it=ED.it; ED.busy=true; drawEditor();
   try{ const src=await adjSource(); const out=await adjBlob(src,v,'image/jpeg',0.9);
     let cut=null; if(it.cut&&!isEx(it)&&(!ED.blob||ED.cutBlob)){ try{ const cb=await adjCutSource(it); cut=await adjBlob(cb,v,cb.type==='image/png'?'image/png':'image/webp',0.92); }catch(e){ cut=null; } }
     if(!ED) return; const box=ED.cropChanged?ED.newBox:it.box; const p=await prepare(out); if(!ED) return;
     ED.blob=p.full; ED.med=p.med; ED.thumb=p.thumb; ED.newBox=null; ED.cropChanged=false;
     if(validBox(box)){ try{ ED.thumb=await cropThumb(p.full,box); ED.newBox=box; }catch(e){} }
     ED.cutBlob=cut; if(ED.preview) URL.revokeObjectURL(ED.preview); ED.preview=URL.createObjectURL(p.full);
-    ED.adj=null; ED.busy=false; drawEditor(); toast('Photo adjusted. Save to keep it.'); document.querySelector('[data-adjopen]')?.focus(); }
-  catch(e){ if(ED){ ED.busy=false; drawEditor(); } toast('Could not adjust the photo.'); } }
+    ED.adj=null; ED.busy=false; if(quiet) return true; drawEditor(); toast('Photo adjusted. Save to keep it.'); document.querySelector('[data-adjopen]')?.focus(); return true; }
+  catch(e){ if(ED){ ED.busy=false; drawEditor(); } toast('Could not adjust the photo.'); return false; } }
 async function adjUploadCut(it,blob){ const ext=blob.type==='image/png'?'png':'webp', path=UID+'/'+it.id+'-cut-'+Date.now().toString(36)+'.'+ext;
   const {error}=await sb.storage.from('photos').upload(path,blob,{contentType:blob.type,upsert:false}); if(error) return null;
   try{ const c=await caches.open('wearcycle-cutouts'); await c.put(cutKey(path),new Response(blob,{headers:{'Content-Type':blob.type,'X-Clean':'2'}})); }catch(e){}
@@ -2154,6 +2154,10 @@ async function saveEditor(){
   if(!it.colors||!it.colors.length){ toast('Pick at least one color.'); return; }
   if(it.shades){ for(const k of Object.keys(it.shades)) if(!it.colors.includes(k)) delete it.shades[k]; if(!Object.keys(it.shades).length) delete it.shades; }
   if(!isEx(it)&&!canWrite()){ toast('You are offline. Changes need a connection.'); return; }
+  // v1.80.1 (owner 2026-12-20: "the changes aren't saved"): Save with the Adjust photo panel still open used to drop
+  // the sliders' changes unless "Use these changes" was tapped first; Save now applies them.
+  if(ED.adj&&!adjSame(ED.adj.v)){ if(!await adjUse(true)) return; }
+  else if(ED.adj) ED.adj=null;
   ED.busy=true; ED.saving=true; const ED_hadBlob=!!ED.blob; drawEditor();
   const now=todayISO(); let oldPhoto=null;
   if(!ED.id){ it.id=uuid(); it.created=now; it.status='active'; it.worn=0; it.wearsSinceCheck=0; it.lastCheck=now; }
