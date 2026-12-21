@@ -116,6 +116,7 @@ I18N.load("ja",{
 "Color warmth": "色温度",
 "Preview": "プレビュー",
 "Use these changes": "この調整を使う",
+"Back to 0": "0に戻す",
 "Reset": "リセット",
 "Loading the photo…": "写真を読み込み中…",
 "Save replaces the photo and its cut-out with the adjusted ones.": "保存すると、写真と切り抜きが調整後のものに置き換わります。",

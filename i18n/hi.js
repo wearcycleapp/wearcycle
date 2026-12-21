@@ -116,6 +116,7 @@ I18N.load("hi",{
 "Color warmth": "रंग की गर्माहट",
 "Preview": "पूर्वावलोकन",
 "Use these changes": "ये बदलाव इस्तेमाल करें",
+"Back to 0": "0 पर वापस करें",
 "Reset": "रीसेट करें",
 "Loading the photo…": "फ़ोटो लोड हो रही है…",
 "Save replaces the photo and its cut-out with the adjusted ones.": "सेव करने पर फ़ोटो और उसका कट-आउट एडजस्ट किए गए वर्शन से बदल जाते हैं।",

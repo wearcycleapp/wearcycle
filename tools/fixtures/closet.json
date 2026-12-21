@@ -126,6 +126,7 @@
     "bg": "floor"
    },
    "body": {
+    "adjusted": true,
     "name": "Navy knit polo",
     "cat": "top",
     "colors": [

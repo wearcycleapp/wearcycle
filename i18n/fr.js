@@ -116,6 +116,7 @@ I18N.load("fr",{
 "Color warmth": "Chaleur des couleurs",
 "Preview": "Aperçu",
 "Use these changes": "Utiliser ces réglages",
+"Back to 0": "Remettre à 0",
 "Reset": "Réinitialiser",
 "Loading the photo…": "Chargement de la photo…",
 "Save replaces the photo and its cut-out with the adjusted ones.": "Enregistrer remplace la photo et son détourage par les versions ajustées.",

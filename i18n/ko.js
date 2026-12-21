@@ -116,6 +116,7 @@ I18N.load("ko",{
 "Color warmth": "색 온도",
 "Preview": "미리보기",
 "Use these changes": "이 변경 사항 사용",
+"Back to 0": "0으로 되돌리기",
 "Reset": "초기화",
 "Loading the photo…": "사진을 불러오는 중…",
 "Save replaces the photo and its cut-out with the adjusted ones.": "저장하면 사진과 배경 제거 이미지가 조정된 것으로 바뀌어요.",

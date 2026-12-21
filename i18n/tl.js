@@ -116,6 +116,7 @@ I18N.load("tl",{
 "Color warmth": "Init ng kulay",
 "Preview": "Preview",
 "Use these changes": "Gamitin ang mga pagbabagong ito",
+"Back to 0": "Ibalik sa 0",
 "Reset": "I-reset",
 "Loading the photo…": "Nilo-load ang larawan…",
 "Save replaces the photo and its cut-out with the adjusted ones.": "Kapag nag-save, papalitan ang larawan at ang cut-out nito ng mga inayos.",

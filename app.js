@@ -1,6 +1,6 @@
 /* Wearcycle app: UI, camera, Supabase storage and Claude calls. Pure scoring rules live in logic.js. */
 'use strict';
-const APP_VERSION='1.80.1';
+const APP_VERSION='1.80.2';
 const {PALETTES,paletteOf,CATS,CAT,ACCESSORY,GARMENT,OCCASIONS,OCC,COND,FORM,COLORS,colorName,DAY,
   daysSince,notPicked,isActive,primary,effectiveOccasions,eligible,coreOf,scoreOutfit,makeRng,suggest,swapCandidates,careFlags,gaps,versatility,
   warmthOf,rainReady,wxFeel,wxWet,needsLayer,needsBase,layeredOver,SEASONS,seasonPlan,seasonChecklist,seasonRotation,HOLIDAYS,upcomingHolidays,STYLES,STYLE_IDS,setDept,styleDesc,pieceStyles,learnStyles,essentials,canOpen,canUnder,needsBelt,beltPool,washEvery,NOWASH,repairOk,REPAIR_OCC,DRESS_CODES,setDressCode,workOk,formalOk,midLayer,coatOk}=WardrobeLogic;
@@ -146,7 +146,7 @@ function shadeOf(it,k){ const h=it&&it.shades&&it.shades[k]; return /^#[0-9a-f]{
 function hexLab(h){ return rgb2lab(parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)); }
 function glyph(it){ const c=COLORS[primary(it)]?shadeOf(it,primary(it)):'#9aa3ad'; return `<svg class="glyph" viewBox="0 0 48 48" aria-hidden="true" fill="${c}" stroke="rgba(120,130,140,.55)" stroke-width="1.2" stroke-linejoin="round">${GLYPH[it.cat]||GLYPH.other}</svg>`; }
 function thumbSrc(it){ return it.thumb||it._localUrl||''; }
-function visual(it){ const src=thumbSrc(it); return src?`<img src="${esc(src)}" alt="${esc(it.name)}" loading="lazy" class="${it.box?'fitted':'cover'}"${enhanceOn()&&it.thumb?` data-enh="${esc(it.id)}"`:''}>`:glyph(it); }
+function visual(it){ const src=thumbSrc(it); return src?`<img src="${esc(src)}" alt="${esc(it.name)}" loading="lazy" class="${it.box?'fitted':'cover'}"${enhanceOn()&&it.thumb&&!it.adjusted?` data-enh="${esc(it.id)}"`:''}>`:glyph(it); }
 /* Photo enhancement, on screen only (stored photos are never changed; Claude and color detection see the originals).
    Cut-outs: exposure is corrected toward the brightness of the piece's own main color (a black tee stays black,
    a white shirt becomes white instead of grey), gain limited to 0.85x to 1.6x, then a gentle S-curve for contrast and
@@ -412,7 +412,7 @@ async function cutLoad(it){
     if(!blob&&sb&&S.online){ const {data}=await sb.storage.from('photos').download(it.cut); if(data) blob=data; else cutGone.add(it.cut); }
     if(blob&&!clean){ try{ blob=await trimAlpha(blob); }catch(e){} c.put(cutKey(it.cut),new Response(blob,{headers:{'Content-Type':blob.type||'image/webp','X-Clean':'2'}})); } }catch(e){}
   if(!blob) return '';
-  if(enhanceOn()){ try{ blob=await enhanceBlob(blob,{mask:true,target:colorLum((it.colors||[])[0])}); }catch(e){} }
+  if(enhanceOn()&&!it.adjusted){ try{ blob=await enhanceBlob(blob,{mask:true,target:colorLum((it.colors||[])[0])}); }catch(e){} } // v1.80.2: a photo the person adjusted shows as they set it
   const u=URL.createObjectURL(blob); CUT.urls.set(it.cut,u); return u;
 }
 async function makeCut(it,onp){
@@ -1479,7 +1479,7 @@ function tileFlags(it,now){ const fl=careFlags(it,now,S.settings), m=[];
   return m.length?`<span class="marks">${m.map(([t,c])=>`<span class="mk ${c}">${t}</span>`).join('')}</span>`:''; }
 const wearsWord=n=>n?(n===1?'1 wear':n+' wears'):'Never worn';
 function tileHtml(it,now){ const src=thumbSrc(it), ready=it.cut&&!CUT.missing.has(it.id)?CUT.urls.get(it.cut):'';
-  const pic=ready?`<img data-cut="${esc(it.id)}" src="${esc(ready)}" alt="" class="cut">`:src?`<img data-pick="${esc(it.id)}"${it.box&&!it.cut?' data-boxed="1"':''} src="${esc(src)}" alt="" class="${it.box&&!it.cut?'fitted':'cover'}"${!it.cut&&enhanceOn()&&it.thumb?` data-enh="${esc(it.id)}"`:''}>`:glyph(it);
+  const pic=ready?`<img data-cut="${esc(it.id)}" src="${esc(ready)}" alt="" class="cut">`:src?`<img data-pick="${esc(it.id)}"${it.box&&!it.cut?' data-boxed="1"':''} src="${esc(src)}" alt="" class="${it.box&&!it.cut?'fitted':'cover'}"${!it.cut&&enhanceOn()&&it.thumb&&!it.adjusted?` data-enh="${esc(it.id)}"`:''}>`:glyph(it);
   return `<button type="button" class="tile" data-edit="${esc(it.id)}"><span class="pic${it.cut||!src?' studio':''}">${pic}${tileFlags(it,now)}</span><span class="tname">${esc(it.name)}</span><span class="tmeta"><span>${COND[it.cond??4]}</span> · <span>${wearsWord(it.worn||0)}</span></span></button>`; }
 /* Pictures by drawn size (Phase 9): a piece's cut-out wherever it has one; otherwise the 256px thumbnail while it
    stays sharp (drawn size x pixel density up to 1.1x the file), the 1024px copy of the photo (medUrl, downloaded once
@@ -1542,7 +1542,7 @@ function repairShop(it){ return ['shoes','belt','bag'].includes(it.cat)?{q:'shoe
    its cut-out on the cream canvas wherever it has one. A (phones): compact rows with a 56px picture. B (700x600):
    sections side by side, a 160px picture and an 18px name; section titles in the display face. ===== */
 function carePic(it){ const src=thumbSrc(it), ready=it.cut&&!CUT.missing.has(it.id)?CUT.urls.get(it.cut):'', zoom=!!(src||it.photo||it.cut);
-  const img=ready?`<img data-cut="${esc(it.id)}" src="${esc(ready)}" alt="" class="cut">`:src?`<img data-pick="${esc(it.id)}"${it.box&&!it.cut?' data-boxed="1"':''} src="${esc(src)}" alt="" class="${it.box&&!it.cut?'fitted':'cover'}"${!it.cut&&enhanceOn()&&it.thumb?` data-enh="${esc(it.id)}"`:''}>`:glyph(it);
+  const img=ready?`<img data-cut="${esc(it.id)}" src="${esc(ready)}" alt="" class="cut">`:src?`<img data-pick="${esc(it.id)}"${it.box&&!it.cut?' data-boxed="1"':''} src="${esc(src)}" alt="" class="${it.box&&!it.cut?'fitted':'cover'}"${!it.cut&&enhanceOn()&&it.thumb&&!it.adjusted?` data-enh="${esc(it.id)}"`:''}>`:glyph(it);
   return `<span class="cpic${it.cut||!src?' studio':''}${zoom?' zoomable':''}"${zoom?` data-view="${esc(it.id)}" role="button" tabindex="0" aria-label="See full size"`:''}>${img}${zoom?`<span class="zoomhint sm" aria-hidden="true">${ZOOM_ICON}</span>`:''}</span>`; }
 function cRow(it,why,acts){ const one=(acts.match(/<(button|a) /g)||[]).length===1; return `<div class="crow${one?' one':''}">${carePic(it)}<div class="ctxt"><span class="cnl"><b class="cname"${isEx(it)?'':' data-notr'}>${esc(it.name)}</b>${isEx(it)?'<span class="ex">Example</span>':''}</span>${why===null?'<span class="cwhy" data-wait>Checking…</span>':`<span class="cwhy">${esc(why)}</span>`}<div class="cacts">${acts}</div></div></div>`; }
 // A group inside a section: its title and count (left out when the section has only this group and says the same),
@@ -2045,7 +2045,7 @@ function drawEditor(){ setTimeout(()=>{ hydrateCuts(); if(ED&&ED.cc&&ED.cc.photo
 }
 function readEditorFields(){ if(!ED) return; const it=ED.it, g=s=>$(s); if(g('#f-rain')) it.rain=g('#f-rain').checked; if(g('#f-open')) it.open=g('#f-open').checked; if(g('#f-belt')) it.belt=g('#f-belt').checked; if(g('#f-graphic')) it.graphic=g('#f-graphic').checked; if(g('#f-dirty')){ const d=g('#f-dirty').checked; if(d!==!!it.dirty){ it.dirty=d; if(d) it.dirtyOn=todayISO(); else { it.wearsSinceWash=0; delete it.dirtyOn; } } } if(g('#f-repair')){ const r=g('#f-repair').checked; if(r&&!it.repair){ it.repair=true; it.repairOn=todayISO(); } if(!r&&it.repair){ delete it.repair; delete it.repairNote; delete it.repairOn; delete it.repairOk; } } if(it.repair&&g('#f-repairNote')) it.repairNote=g('#f-repairNote').value.trim(); if(it.repair&&g('#f-repairOk')) it.repairOk=g('#f-repairOk').checked; if(g('#f-inner')) it.inner=g('#f-inner').checked; if(g('#f-base')) it.base=g('#f-base').checked; if(g('#f-name')) it.name=g('#f-name').value.trim(); if(g('#f-cat')) it.cat=g('#f-cat').value; if(g('#f-bought')) it.bought=g('#f-bought').value; if(g('#f-notes')) it.notes=g('#f-notes').value.trim(); if(g('#f-price')){ const v=parseFloat(g('#f-price').value); if(isFinite(v)&&v>=0) it.price=Math.round(v*100)/100; else delete it.price; } }
 async function editorSetPhoto(blob){
-  try{ const p=await prepare(blob); if(!ED) return; ED.blob=p.full; ED.med=p.med; ED.thumb=p.thumb; ED.newBox=null; ED.cropChanged=false; if(ED.preview) URL.revokeObjectURL(ED.preview); ED.preview=URL.createObjectURL(p.full); ED.ai=null; ED.cutBlob=null; ED.adj=null;
+  try{ const p=await prepare(blob); if(!ED) return; ED.blob=p.full; ED.med=p.med; ED.thumb=p.thumb; ED.newBox=null; ED.cropChanged=false; if(ED.preview) URL.revokeObjectURL(ED.preview); ED.preview=URL.createObjectURL(p.full); ED.ai=null; ED.cutBlob=null; ED.adj=null; ED.adjusted=false;
     if(!claudeOn()&&!(ED.it.colors||[]).length){ const g=await guessColors(p.full).catch(()=>[]); if(ED&&g.length){ ED.it.colors=[g[0]]; ED.ai='Main color guessed on your phone: '+colorName(g[0])+(g.length>1?' (or maybe '+g.slice(1).map(colorName).join(', ')+')':'')+'. Check it, then set the category and occasions.'; } } }
   catch(e){ toast('That image could not be opened.'); }
   if(ED) drawEditor();
@@ -2075,7 +2075,7 @@ const adjSame=v=>ADJ.every(([k])=>!v[k]);
 function adjPanel(){ const v=ED.adj.v;
   return `<div class="adjpanel" id="adjpanel" role="group" aria-labelledby="adjH"><b id="adjH">Adjust photo</b>
     <div class="adjview"><canvas id="adj-cv" role="img" aria-label="Preview"></canvas>${ED.adj.src?'':'<span class="hint">Loading the photo…</span>'}</div>
-    <div class="adjgrid">${ADJ.map(([k,l,mn,mx])=>`<div class="adjrow"><label for="adj-${k}">${l}</label><input type="range" id="adj-${k}" data-adj="${k}" min="${mn}" max="${mx}" step="1" value="${v[k]}"><output for="adj-${k}" data-notr>${v[k]>0?'+':''}${v[k]}</output></div>`).join('')}</div>
+    <div class="adjgrid">${ADJ.map(([k,l,mn,mx])=>`<div class="adjrow"><label for="adj-${k}" id="adjl-${k}">${l}</label><div class="adjtrack"><input type="range" id="adj-${k}" data-adj="${k}" min="${mn}" max="${mx}" step="1" value="${v[k]}"></div><button type="button" class="adjzero" data-adjzero="${k}" aria-label="Back to 0" aria-describedby="adjl-${k}" ${v[k]?'':'disabled'}>${adjVal(v[k])}</button></div>`).join('')}</div>
     <div class="row"><button type="button" class="btn sm primary" data-adjuse="1" ${adjSame(v)||ED.busy||!ED.adj.src?'disabled':''}>Use these changes</button><button type="button" class="btn sm" data-adjreset="1" ${adjSame(v)?'disabled':''}>Reset</button><button type="button" class="btn sm ghost" data-adjcancel="1">Cancel</button></div>
     <p class="hint">${ED.it.cut&&!isEx(ED.it)&&(!ED.blob||ED.cutBlob)?'Save replaces the photo and its cut-out with the adjusted ones.':'Save replaces the photo with the adjusted one.'}</p></div>`; }
 // The photo the panel edits: the one chosen in the editor, else the saved photo, else the small preview.
@@ -2089,9 +2089,27 @@ async function adjOpen(){ ED.adj={v:adjZero(),src:null}; drawEditor(); const a=E
 function adjDraw(){ const cv=document.getElementById('adj-cv'), a=ED&&ED.adj; if(!cv||!a||!a.src) return;
   if(cv.width!==a.src.width){ cv.width=a.src.width; cv.height=a.src.height; }
   const out=new ImageData(new Uint8ClampedArray(a.src.data),a.src.width,a.src.height); adjPixels(out.data,a.v); cv.getContext('2d').putImageData(out,0,0); }
-let adjRaf=0;
+/* v1.80.2 (owner 2026-12-20: a tap while scrolling set Saturation to the highest and it "was really hard to put it
+   back to 0"): the value at the end of each row is a button that puts that one slider back to 0; a value within 5% of
+   the range from 0 snaps to 0; on touch the slider moves only when the drag starts on its knob, so a tap or a scroll
+   across the track changes nothing (the input ignores touch, see .adjtrack; mouse and keyboard work as before). */
+const adjVal=n=>n?`<span data-notr>${n>0?'+':''}${n}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`:'<span data-notr>0</span>';
+function adjSnap(t,n){ const r=(+t.max-+t.min)*0.025; return Math.abs(n)<=r?0:n; }
+let adjRaf=0, adjDrag=null;
+function adjSetVal(t,n){ t.value=n; t.dispatchEvent(new Event('input',{bubbles:true})); }
+document.addEventListener('pointerdown',e=>{ const tr=e.target.closest&&e.target.closest('.adjtrack'); if(!tr||e.pointerType==='mouse'||!ED||!ED.adj) return;
+  const t=tr.querySelector('input'), r=t.getBoundingClientRect(), half=14, mn=+t.min, mx=+t.max;
+  const x=r.left+half+(+t.value-mn)/(mx-mn)*(r.width-2*half);
+  if(Math.abs(e.clientX-x)>30) return; // not on the knob: a tap or a scroll, the value stays
+  adjDrag={t,id:e.pointerId,start:+t.value,dx:e.clientX-x,r,half,mn,mx}; try{ tr.setPointerCapture(e.pointerId); }catch(_){}
+});
+document.addEventListener('pointermove',e=>{ const d=adjDrag; if(!d||e.pointerId!==d.id) return;
+  const f=Math.min(1,Math.max(0,(e.clientX-d.dx-d.r.left-d.half)/(d.r.width-2*d.half))); const n=Math.round(d.mn+f*(d.mx-d.mn)); if(n!==+d.t.value) adjSetVal(d.t,n); });
+document.addEventListener('pointerup',e=>{ if(adjDrag&&e.pointerId===adjDrag.id) adjDrag=null; });
+document.addEventListener('pointercancel',e=>{ const d=adjDrag; if(!d||e.pointerId!==d.id) return; adjDrag=null; if(+d.t.value!==d.start) adjSetVal(d.t,d.start); }); // the page scrolled instead
 document.addEventListener('input',e=>{ const t=e.target; if(!ED||!ED.adj||!t.dataset||!t.dataset.adj) return;
-  const k=t.dataset.adj, n=Math.round(+t.value)||0; ED.adj.v[k]=n; const o=t.nextElementSibling; if(o) o.textContent=(n>0?'+':'')+n;
+  const k=t.dataset.adj, n=adjSnap(t,Math.round(+t.value)||0); if(+t.value!==n) t.value=n; ED.adj.v[k]=n;
+  const o=t.closest('.adjrow')?.querySelector('.adjzero'); if(o){ o.innerHTML=adjVal(n); o.disabled=!n; }
   const same=adjSame(ED.adj.v); const u=document.querySelector('[data-adjuse]'), r=document.querySelector('[data-adjreset]');
   if(u) u.disabled=same||ED.busy||!ED.adj.src; if(r) r.disabled=same;
   cancelAnimationFrame(adjRaf); adjRaf=requestAnimationFrame(adjDraw); });
@@ -2125,7 +2143,7 @@ async function adjUse(quiet){ const a=ED.adj, v=Object.assign({},a.v), it=ED.it;
     if(!ED) return; const box=ED.cropChanged?ED.newBox:it.box; const p=await prepare(out); if(!ED) return;
     ED.blob=p.full; ED.med=p.med; ED.thumb=p.thumb; ED.newBox=null; ED.cropChanged=false;
     if(validBox(box)){ try{ ED.thumb=await cropThumb(p.full,box); ED.newBox=box; }catch(e){} }
-    ED.cutBlob=cut; if(ED.preview) URL.revokeObjectURL(ED.preview); ED.preview=URL.createObjectURL(p.full);
+    ED.cutBlob=cut; ED.adjusted=true; if(ED.preview) URL.revokeObjectURL(ED.preview); ED.preview=URL.createObjectURL(p.full);
     ED.adj=null; ED.busy=false; if(quiet) return true; drawEditor(); toast('Photo adjusted. Save to keep it.'); document.querySelector('[data-adjopen]')?.focus(); return true; }
   catch(e){ if(ED){ ED.busy=false; drawEditor(); } toast('Could not adjust the photo.'); return false; } }
 async function adjUploadCut(it,blob){ const ext=blob.type==='image/png'?'png':'webp', path=UID+'/'+it.id+'-cut-'+Date.now().toString(36)+'.'+ext;
@@ -2165,7 +2183,7 @@ async function saveEditor(){
   if(ED.blob&&it.cut&&ED.cutBlob&&!isEx(it)){ const nc=await adjUploadCut(it,ED.cutBlob); if(nc){ oldCut=it.cut; it.cut=nc; } else { removePhoto(it.cut); it.cut=null; } }
   else if(ED.blob&&it.cut){ removePhoto(it.cut); it.cut=null; }
   if(ED.blob||ED.cropChanged){ it.thumb=ED.thumb; if(ED.newBox) it.box=ED.newBox; else delete it.box; }
-  if(ED.blob){
+  if(ED.blob){ if(ED.adjusted) it.adjusted=true; else delete it.adjusted; // v1.80.2: shown without "Enhance how photos look"
     if(!isEx(it)){ const u=await uploadPhotoMed(ED.blob,ED.med); if(u.path){ oldPhoto=it.photo; it.photo=u.path; if(u.med) it.med=u.med; else delete it.med; } }
     else it._localUrl=ED.preview;
   } else if(ED.id){ const cur=byId(ED.id); if(cur&&cur.med&&cur.photo===it.photo) it.med=cur.med; } // stored by another job while the editor was open
@@ -3424,6 +3442,7 @@ document.addEventListener('click',async e=>{
   if(ds.preset){ changeSetting(ds.preset,+ds.v); return; }
   if(ED){
     if(ds.adjopen){ readEditorFields(); if(ED.adj){ ED.adj=null; drawEditor(); } else adjOpen(); return; }
+    if(ds.adjzero){ const t=document.getElementById('adj-'+ds.adjzero); if(t){ adjSetVal(t,0); t.focus(); } return; }
     if(ds.adjreset){ ED.adj.v=adjZero(); readEditorFields(); drawEditor(); return; }
     if(ds.adjcancel){ readEditorFields(); ED.adj=null; drawEditor(); document.querySelector('[data-adjopen]')?.focus(); return; }
     if(ds.adjuse){ readEditorFields(); adjUse(); return; }
