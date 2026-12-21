@@ -1149,10 +1149,15 @@ function heroCard(f,i){
    that clothes are lining up like they always did and the arrows use the empty space at the bottom right?"): the
    last cell pair of the small pieces' grid, after the shoes and accessories, so every picture keeps its place. */
 // With one free cell at the end of the small pieces' row, the arrows stack in it; with two or more they sit side by side
-// in the last two; with none they take a row of their own, at the right.
-function fitOptNav(hero){ const nav=hero.querySelector('.optnav'), g=nav&&nav.parentElement; if(!g) return;
+// in the last two. With none (the row is full) they go beside Wear this instead of taking a row of their own, which
+// pushed Wear this below the first screen on 360x800 phones with a banner (full check, v1.80.4 on preview).
+function fitOptNav(hero){ const nav=hero.querySelector('.optnav'), g=hero.querySelector('.herokit .kitsm'); if(!nav||!g) return;
+  const cta=hero.querySelector('.ctarow');
+  if(nav.parentElement!==g){ g.appendChild(nav); nav.classList.remove('inrow'); }
   const cols=getComputedStyle(g).gridTemplateColumns.split(' ').filter(Boolean).length, n=g.children.length-1;
-  const free=n?(n%cols?cols-n%cols:0):cols; nav.classList.toggle('stack',free===1); }
+  const free=n?(n%cols?cols-n%cols:0):cols; nav.classList.toggle('stack',free===1);
+  if(!free&&cta){ cta.insertBefore(nav,cta.lastElementChild); nav.classList.add('inrow'); if(!g.children.length) g.hidden=true; }
+  else g.hidden=false; }
 function optNav(){ return `<div class="optnav"><button type="button" class="kitnav prev" data-step-opt="-1" aria-label="Previous option">${CHEV_L}</button><button type="button" class="kitnav next" data-step-opt="1" aria-label="Next option">${CHEV_R}</button></div>`; }
 /* Yesterday not logged (v1.78.0, owner 2026-12-05: "I forgot to log it and for today it is recommending several clothes
    that I wore yesterday"). Under today's pick, while the person logs outfits (one in the last 14 days) and nothing is
