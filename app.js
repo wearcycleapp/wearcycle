@@ -1,6 +1,6 @@
 /* Wearcycle app: UI, camera, Supabase storage and Claude calls. Pure scoring rules live in logic.js. */
 'use strict';
-const APP_VERSION='1.80.2';
+const APP_VERSION='1.80.3';
 const {PALETTES,paletteOf,CATS,CAT,ACCESSORY,GARMENT,OCCASIONS,OCC,COND,FORM,COLORS,colorName,DAY,
   daysSince,notPicked,isActive,primary,effectiveOccasions,eligible,coreOf,scoreOutfit,makeRng,suggest,swapCandidates,careFlags,gaps,versatility,
   warmthOf,rainReady,wxFeel,wxWet,needsLayer,needsBase,layeredOver,SEASONS,seasonPlan,seasonChecklist,seasonRotation,HOLIDAYS,upcomingHolidays,STYLES,STYLE_IDS,setDept,styleDesc,pieceStyles,learnStyles,essentials,canOpen,canUnder,needsBelt,beltPool,washEvery,NOWASH,repairOk,REPAIR_OCC,DRESS_CODES,setDressCode,workOk,formalOk,midLayer,coatOk}=WardrobeLogic;
@@ -1134,8 +1134,8 @@ function heroCard(f,i){
   const o=hydrate(f.ids), rs=reasonsOf(f,o), first=rs.find(r=>r.neg)||rs[0], rest=rs.filter(r=>r!==first);
   const many=S.fits.length>1;
   return `<article class="fit hero kitv">${fitHead(f,i,many)}
-    <div class="herokit" data-swipe="1">${kitNav(viewNow()==='board'?flatlay(o,i,true):kitHtml(o,i),many)}</div>
-    <div class="herometa">${ctaRow(f,i)}${tapBar(f,i)}${addRow(f,i,o)}
+    <div class="herokit" data-swipe="1">${viewNow()==='board'?flatlay(o,i,true):kitHtml(o,i)}</div>
+    <div class="herometa">${ctaRow(f,i)}${navRow(tapBar(f,i),many)}${addRow(f,i,o)}
       ${first?`<ul class="why why1">${whyLi(first)}</ul>`:''}
       <details class="whybox"><summary>${rest.length?(rest.length===1?'1 more reason':rest.length+' more reasons'):'Why this outfit?'}${notesPill(rest.filter(r=>r.neg).length)}${CHEV_D}</summary>${rest.length?`<ul class="why">${rest.map(whyLi).join('')}</ul>`:''}${rankNote()}</details>
       ${paletteStrip(o)}${cutNote(o)}
@@ -1143,10 +1143,10 @@ function heroCard(f,i){
 }
 /* Phones (v1.79.0, owner 2026-12-20: "there are no instructions or arrows to click, so any user won't know what to do
    to see the other outfits"): ‹ and › at the sides of the main pictures (or the board) step through the options, as a
-   swipe does; "2 of 4" sits by the match label. Inside the kit's first element, so they center on its pictures. */
-function kitNav(html,many){ if(!many) return html;
-  const nav=`<button type="button" class="kitnav prev" data-step-opt="-1" aria-label="Previous option">${CHEV_L}</button><button type="button" class="kitnav next" data-step-opt="1" aria-label="Next option">${CHEV_R}</button>`;
-  return html.replace(/^(<div class="(?:kit|flatlay)\b[^>]*>)/,'$1'+nav); }
+   swipe does; "2 of 4" sits by the match label. v1.80.3 (owner 2026-12-21: "The arrows are over the recommended clothes.
+   Choose a different place for them"): they moved off the pictures to either side of the line under Wear this. */
+function navRow(inner,many){ if(!many) return inner;
+  return `<div class="navrow"><button type="button" class="kitnav prev" data-step-opt="-1" aria-label="Previous option">${CHEV_L}</button>${inner}<button type="button" class="kitnav next" data-step-opt="1" aria-label="Next option">${CHEV_R}</button></div>`; }
 /* Yesterday not logged (v1.78.0, owner 2026-12-05: "I forgot to log it and for today it is recommending several clothes
    that I wore yesterday"). Under today's pick, while the person logs outfits (one in the last 14 days) and nothing is
    logged for yesterday; ✕ hides it until the next day. It opens What I wore on Yesterday with nothing selected. */

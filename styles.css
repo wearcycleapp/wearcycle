@@ -1138,15 +1138,13 @@ body:has(#tab-outfits:not([hidden]) .remline) #holiBar{display:none}
 .kt:focus-visible{outline:none}
 .kt:focus-visible .kpic{outline:2px solid var(--accent);outline-offset:2px}
 .taphint{display:flex;align-items:center;gap:6px;margin:0;font-size:13px;color:var(--muted)}
-/* Phones (v1.79.0): ‹ › over the edges of the main pictures (or the board) step through the options; centered on the
-   pictures, not their names (about 52px of names under them) */
-.herokit .kit{position:relative}
-.kitnav{position:absolute;z-index:2;top:calc(50% - 48px);width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);box-shadow:var(--shadow);cursor:pointer;-webkit-tap-highlight-color:transparent}
-.flatlay>.kitnav{top:calc(50% - 22px)}
-.kitnav.prev{left:-6px}
-.kitnav.next{right:-6px}
+/* Phones (v1.79.0; v1.80.3 moved off the pictures): ‹ and › on either side of the line under Wear this */
+.navrow{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:8px}
+.navrow>.taphint,.navrow>.editbar{margin:0;min-width:0}
+.kitnav{width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .kitnav svg{width:22px;height:22px}
 .kitnav:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (hover: hover) and (pointer: fine){ .kitnav:hover{background:var(--accent-soft)} }
 .fit-h .ofn{font-style:normal;font-weight:600;color:var(--muted);margin-left:8px;white-space:nowrap}
 .taphint .swap{display:inline-grid;width:20px;height:20px;place-items:center}
 .taphint .swap svg{width:14px;height:14px}
