@@ -282,6 +282,9 @@ body.hasjob .fab{bottom:calc(132px + env(safe-area-inset-bottom,0px))}
 .toast.sticky span{flex:1;min-width:0;padding-top:2px}
 .toast .toastx{flex:none;width:44px;height:44px;margin:-10px -4px -10px 0;border:0;background:none;color:inherit;display:grid;place-items:center;padding:0}
 .toast .toastx svg{width:18px;height:18px}
+.toast.act{display:flex;align-items:center;gap:12px;padding:4px 6px 4px 14px} /* with Undo (v1.81.0) */
+.toast .toastu{min-height:44px;padding:0 10px;border:0;background:none;color:inherit;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+@media (max-width:699.98px){ .toast.act{top:calc(72px + env(safe-area-inset-top,0px));bottom:auto} } /* clear of Wear this */
 body.hasjob .toast{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
 @media (min-width:700px) and (min-height:600px){.toast{bottom:calc(24px + env(safe-area-inset-bottom,0px))}}
 @media (max-width:699.98px){ /* where Add clothes floats above the bar (Closet), a toast sits above it, never over it */
@@ -499,6 +502,7 @@ body:has(#camRoot .cam) .toast{top:calc(76px + env(safe-area-inset-top,0px));bot
 .wh-hero{display:flex;flex-direction:column;gap:18px;padding:12px 16px 0}
 .wh-intro h1{font-family:var(--f-display);font-weight:800;font-size:46px;line-height:.98;margin:0;text-wrap:balance}
 .wh-lead{margin:14px 0 0;font-size:17px;max-width:48ch}
+.wh-start{margin:10px 0 0;font-size:15px;font-weight:600}
 .wh-card{background:var(--raised);border:1px solid var(--line);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:14px}
 .wex-occ{display:flex;gap:6px;flex-wrap:wrap}
 .wex-occ .chip{min-height:40px}
@@ -553,7 +557,7 @@ body:has(#camRoot .cam) .toast{top:calc(76px + env(safe-area-inset-top,0px));bot
 .wh-foot .linkbtn{margin:0}
 .banner.demobar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
 .banner.demobar>div{flex:1 1 180px}
-@media (max-width:599.98px){ .banner.demobar>div{flex-basis:100%} }
+@media (max-width:599.98px){ .banner.demobar{flex-wrap:nowrap;gap:8px;padding:8px 10px} .banner.demobar>div{flex:1 1 0;min-width:0;font-size:13px;line-height:1.3} .banner.demobar>div b,.banner.demobar>div span{display:block} .banner.demobar .btn{padding:0 10px} } /* one row: Wear this stays in the first screen at 360x800 (v1.81.0) */
 .banner.demobar .btn{min-height:40px}
 @media (max-width:479.98px){ .wh-brand .brand small{display:none} .wh-acts .langbtn .ln{display:none} }
 @media (min-width:600px){
@@ -1100,6 +1104,7 @@ button.lrow{cursor:pointer}
 .remsheet .washcard{display:flex;align-items:flex-start;padding:0;background:none;border-radius:0}
 /* while the line shows on Outfits, the holiday bar under the header is not repeated there */
 body:has(#tab-outfits:not([hidden]) .remline) #holiBar{display:none}
+body:has(.demobar):has(#tab-outfits:not([hidden])) #holiBar{display:none} /* example closet: its own bar is enough above the outfit; the other tabs keep the holiday bar (v1.81.0) */
 /* the selected outfit: header, kit (or board), Wear this right under it, then the first reason */
 .fit.hero{display:flex;flex-direction:column;gap:12px;min-width:0}
 .fit-h{display:flex;align-items:center;gap:10px;min-width:0}

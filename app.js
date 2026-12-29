@@ -1,6 +1,6 @@
 /* Wearcycle app: UI, camera, Supabase storage and Claude calls. Pure scoring rules live in logic.js. */
 'use strict';
-const APP_VERSION='1.80.4';
+const APP_VERSION='1.81.0';
 const {PALETTES,paletteOf,CATS,CAT,ACCESSORY,GARMENT,OCCASIONS,OCC,COND,FORM,COLORS,colorName,DAY,
   daysSince,notPicked,isActive,primary,effectiveOccasions,eligible,coreOf,scoreOutfit,makeRng,suggest,swapCandidates,careFlags,gaps,versatility,
   warmthOf,rainReady,wxFeel,wxWet,needsLayer,needsBase,layeredOver,SEASONS,seasonPlan,seasonChecklist,seasonRotation,HOLIDAYS,upcomingHolidays,STYLES,STYLE_IDS,setDept,styleDesc,pieceStyles,learnStyles,essentials,canOpen,canUnder,needsBelt,beltPool,washEvery,NOWASH,repairOk,REPAIR_OCC,DRESS_CODES,setDressCode,workOk,formalOk,midLayer,coatOk}=WardrobeLogic;
@@ -122,8 +122,9 @@ function cleanBodyWithId(it){ return Object.assign({id:it.id},cleanBody(it)); }
 /* ---------- toast ---------- */
 // ms 0 keeps the message until it is closed (used for failures the person should read).
 // msg may be a list of sentences: each goes in its own text node, so each is translated by exact match.
-function toast(msg,ms){ const r=$('#toastRoot'); const txt=Array.isArray(msg)?msg.filter(Boolean).map(m=>`<span class="tp">${esc(m)}</span>`).join(' '):esc(msg);
-  r.innerHTML=ms===0?`<div class="toast sticky"><span>${txt}</span><button type="button" class="toastx" data-toastx="1" aria-label="Close">${CLOSE_ICON}</button></div>`:`<div class="toast">${txt}</div>`;
+let UNDO=null; // what the toast's Undo button does (v1.81.0)
+function toast(msg,ms,undo){ UNDO=undo||null; const r=$('#toastRoot'); const txt=Array.isArray(msg)?msg.filter(Boolean).map(m=>`<span class="tp">${esc(m)}</span>`).join(' '):esc(msg);
+  r.innerHTML=ms===0?`<div class="toast sticky"><span>${txt}</span><button type="button" class="toastx" data-toastx="1" aria-label="Close">${CLOSE_ICON}</button></div>`:`<div class="toast${undo?' act':''}">${undo?`<span>${txt}</span><button type="button" class="toastu" data-undo="1">Undo</button>`:txt}</div>`;
   const ct=document.querySelector('#camRoot .cam .top:not([hidden])'); if(ct&&r.firstElementChild) r.firstElementChild.style.top=Math.round(ct.getBoundingClientRect().bottom+8)+'px'; // in the camera: just under its top bar, whatever its height (Phase 13)
   clearTimeout(toast.t); if(ms!==0) toast.t=setTimeout(()=>{r.innerHTML='';},ms||2800); }
 
@@ -763,8 +764,8 @@ async function addPhotos(blobs){
 }
 
 /* ---------- rendering ---------- */
-/* Holiday look: from a few days before each holiday you keep on (Settings > Holidays) until the day itself, the app's
-   accent color, a small badge on the logo and a greeting bar change to that holiday (on Outfits the reminders line
+/* Holiday look: from a few days before each holiday you keep on (Settings > Holidays) until the day itself, a
+   small badge on the logo and a greeting bar show that holiday; the app's coral stays (on Outfits the reminders line
    stands in for the bar). Off with "Holiday look". */
 const HOLI_LOOK={
   halloween:{before:7,accent:'#f07f1a',hello:'Happy Halloween',icon:'<path d="M12 6c-5 0-8 3-8 7.5S7 21 12 21s8-3 8-7.5S17 6 12 6z"/><path d="M12 6V3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'},
@@ -781,12 +782,10 @@ const HOLI_LOOK={
   july4:{before:3,accent:'#b22234',hello:'Happy Fourth of July',icon:'<path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z"/>'}};
 function holidayNow(){ if(S.settings.holidayLook===false) return null;
   const h=holidaysSoon(14).find(x=>HOLI_LOOK[x.id]&&x.inDays<=HOLI_LOOK[x.id].before); return h?Object.assign({},h,HOLI_LOOK[h.id]):null; }
-function inkFor(hex){ const v=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(c=>c<=0.03928?c/12.92:Math.pow((c+0.055)/1.055,2.4)); const L=0.2126*v[0]+0.7152*v[1]+0.0722*v[2]; return 1.05/(L+0.05)>=(L+0.05)/(0.0168+0.05)?'#ffffff':'#1b2433'; } // whichever of white or the ink color has more contrast (WCAG ratio)
 function applyHolidayLook(){
   const h=holidayNow(), root=document.documentElement, key=h?h.id+'|'+h.inDays:'';
   if(root.dataset.holiKey===key) return; root.dataset.holiKey=key;
-  if(h){ root.dataset.holiday=h.id; root.style.setProperty('--coral',h.accent); root.style.setProperty('--coral-ink',inkFor(h.accent)); }
-  else { delete root.dataset.holiday; root.style.removeProperty('--coral'); root.style.removeProperty('--coral-ink'); }
+  if(h) root.dataset.holiday=h.id; else delete root.dataset.holiday; // buttons stay coral (v1.81.0, owner 2026-12-29)
   const top=document.querySelector('header.top'); if(!top||!top.querySelector('.logo')) return;
   let badge=top.querySelector('.holibadge'); if(badge) badge.remove();
   let bar=document.getElementById('holiBar'); if(bar) bar.remove();
@@ -839,7 +838,7 @@ function emptyCloset(){
   return `<div class="empty"><h3>Your closet is empty</h3>
     <ol><li>Tap <b>Take photos</b> and photograph your clothes one piece at a time, on a bed or floor with good light.</li>
     <li>Tap Done when you are finished. The app fills in category, colors and condition for each one.</li>
-    <li>Open items marked <b>Review</b> in Closet to confirm. Two tops, one bottom and one pair of shoes per occasion are enough to get outfits.</li></ol>
+    <li>Open items marked <b>Review</b> in Closet to confirm. A top, a bottom and a pair of shoes are enough for a first outfit.</li></ol>
     <div class="row"><button class="btn primary" data-act="camBatch">Take photos</button><button class="btn" data-act="bulk">Choose from gallery</button>${S.examples.length?'':'<button class="btn ghost" data-act="examples">Example closet</button>'}</div>
     <p class="hint">The example closet only shows on this screen and is never saved.</p></div>`;
 }
@@ -1048,10 +1047,11 @@ function renderOutfits(){
   renderStyleChips();
   if(!S.fits.length){
     const names={top:'tops',bottom:'bottoms',shoes:'shoes'}; const occ=OCC[S.occ];
+    const own=(S.missing||[]).find(m=>allItems().some(i=>isActive(i)&&i.cat===m)); // clothes first, buying last (v1.81.0)
     box.innerHTML=remA+`<div class="empty"><h3>Not enough for ${esc(occ.label.toLowerCase())} yet</h3>
       <p class="hint">Missing: ${(S.missing||[]).map(m=>names[m]).join(', ')} tagged for ${esc(occ.label.toLowerCase())} in condition ${occ.min}/5 or better. Tag existing items for this occasion in Closet, or see the Shop tab.</p>
       ${!washCard()&&allItems().some(i=>isActive(i)&&i.dirty)?`<p class="hint"><b>${(n=>n+(n===1?' piece is':' pieces are'))(allItems().filter(i=>isActive(i)&&i.dirty).length)} in the wash.</b> Mark them clean in Closet when they are ready.</p><div class="row"><button class="btn" data-laundry-go="1">Open laundry</button></div>`:''}
-      <div class="row"><button class="btn" data-tab-go="shop">Open shopping list</button></div></div>`; return;
+      <div class="row">${own?`<button class="btn primary" data-owncat="${own}">Use clothes I own</button>`:'<button class="btn primary" data-act="addmenu">Add clothes</button>'}<button class="btn ghost" data-tab-go="shop">Open shopping list</button></div></div>`; return;
   }
   if(S.sel>=S.fits.length) S.sel=0;
   setTimeout(hydrateCuts,0);
@@ -1074,7 +1074,7 @@ const holIcon=(h,cls)=>{ const L=HOLI_LOOK[h.id]; return L?`<svg class="${cls}" 
 const holName=h=>h.inDays===0&&HOLI_LOOK[h.id]?HOLI_LOOK[h.id].hello:h.label;
 const inWash=()=>allItems().filter(i=>isActive(i)&&i.dirty).length;
 function remLine(){
-  if(!S.loaded||!allItems().length) return '';
+  if(!S.loaded||!allItems().length||S.demo) return ''; // the example closet has no reminders to act on (v1.81.0)
   const hol=holidaysSoon(14), wash=washCard()?inWash():0; if(!hol.length&&!wash) return '';
   const items=hol.map(h=>`<span class="ri${S.theme===h.id?' on':''}">${holIcon(h,'rico')}<span>${holName(h)}</span></span>`);
   if(wash) items.push(`<span class="ri">${WASH_ICON}<span>In the wash</span><em class="rn">${wash}</em></span>`);
@@ -1566,7 +1566,9 @@ function npRows(items){ // from NP.list, worked out for this closet
   const act=items.filter(isActive);
   const extra=act.filter(i=>(i.cond??4)>1&&!i.dirty&&!effectiveOccasions(i).length&&['top','bottom','onepiece','outerwear','shoes'].includes(i.cat)&&!NP.list.some(x=>x.item.id===i.id)).map(i=>({item:i,occs:effectiveOccasions(i)}));
   // in the wash: back on its own once clean (v1.58.0); under repair: it is in Repair already (Phase 10)
-  return NP.list.filter(x=>(x.item.cond??4)>1&&!x.item.dirty&&!x.item.repair).concat(extra.filter(x=>!x.item.repair)).slice(0,12); }
+  // worn in the last 30 days: in use, whatever its rank today (v1.81.0, owner 2026-12-29; wearing a piece lowers its score)
+  const now=Date.now(), rested=x=>!x.item.lastWorn||daysSince(x.item.lastWorn,now)>=30;
+  return NP.list.filter(x=>(x.item.cond??4)>1&&!x.item.dirty&&!x.item.repair).concat(extra.filter(x=>!x.item.repair)).filter(rested).slice(0,12); }
 function renderCare(){
   const now=Date.now(), items=allItems(); const box=$('#careBody');
   if(!items.length){ box.innerHTML=S.loaded?emptyCloset():''; return; }
@@ -1599,9 +1601,9 @@ function renderCare(){
   else if(npWait) requestAnimationFrame(()=>setTimeout(()=>{ if(S.tab!=='care'){ STALE.add('care'); return; } notPickedList(allItems()); renderCare(); },0)); // after Care is on screen
   const tired=WardrobeLogic.shoeLoad(items,allLog(),now), np=npWait?[]:npRows(items);
   const rotate=cSec('rotate','Rotate',null,[
-    npWait?`<div class="cgrp"><h4 class="cgh">Not getting picked</h4><p class="cgd" role="status">Checking…</p></div>`:'',
+    npWait?`<div class="cgrp"><h4 class="cgh">Rediscover</h4><p class="cgd" role="status">Checking…</p></div>`:'',
     tired.length?cGroup('give-them-a-rest','Give them a rest','Shoes need a day to air out between wears.',tired.map(x=>cRow(x.item,'Worn on '+x.days+' of the last 30 days.',open(x.item)))):'',
-    np.length?cGroup('notpicked','Not getting picked','Pieces that are in none of the top suggestions for any occasion right now, and why.',np.map(({item:it,occs},k)=>cRow(it,k<3||S.careOpen.has('notpicked')?npReason(it,occs):'',(occs.length&&!it.dirty?b('data-pinsee',it.id,'See outfits'):'')+open(it))+(k===3&&!S.careOpen.has('notpicked')?'<span data-lazy hidden></span>':''))):''].filter(Boolean));
+    np.length?cGroup('notpicked','Rediscover','Not worn in the last 30 days and in none of the top suggestions right now, and why.',np.map(({item:it,occs},k)=>cRow(it,k<3||S.careOpen.has('notpicked')?npReason(it,occs):'',(occs.length&&!it.dirty?b('data-pinsee',it.id,'See outfits'):'')+open(it))+(k===3&&!S.careOpen.has('notpicked')?'<span data-lazy hidden></span>':''))):''].filter(Boolean));
   const calm=rs.length||donate.length||groups.check.length||down.length||tired.length||np.length||npWait?'':'<p class="ccalm">Nothing needs attention right now.</p>';
   box.innerHTML=calm+'<div class="carev">'+repair+letgo+check+rotate+'</div>';
   lazyPics(box);
@@ -2414,7 +2416,7 @@ function openSettings(){
    <h3 id="sg-holidays">Holidays</h3>
    <div class="panel"><div class="li"><div class="txt"><b>Themed outfits</b><span>Two weeks before each holiday you keep on, the Outfits screen suggests looks in its colors.</span>
      <div class="chips" style="flex-wrap:wrap;margin-top:8px">${Object.entries(HOLIDAYS).filter(([k,h])=>!h.region||h.region===region()).map(([k,h])=>`<button type="button" class="chip" data-hol-tog="${k}" aria-pressed="${!holidaysOff().includes(k)}">${h.label}</button>`).join('')}</div></div></div>
-   <label class="li"><div class="txt"><b>Holiday look</b><span>A few days before each holiday you keep on, the app takes on its colors with a small greeting.</span></div><input type="checkbox" id="holiLookT" ${S.settings.holidayLook===false?'':'checked'}></label></div>
+   <label class="li"><div class="txt"><b>Holiday look</b><span>A few days before each holiday you keep on, the app shows a small greeting and its icon on the logo.</span></div><input type="checkbox" id="holiLookT" ${S.settings.holidayLook===false?'':'checked'}></label></div>
    <h3 id="sg-dress">Work dress code</h3>
    <div class="panel dresspanel"><div class="li" style="flex-direction:column;align-items:stretch;gap:10px">
      <div class="chips" style="flex-wrap:wrap">${Object.entries(DRESS_CODES).map(([k,d])=>`<button class="chip" data-wcode="${k}" aria-pressed="${((S.settings.work||{}).code||'casual')===k}">${esc(d.label)}</button>`).join('')}</div>
@@ -3103,12 +3105,16 @@ function todayLine(){
 // An edited outfit remembers the suggestion it came from, so it can go back.
 function editedFit(f,o){ const r=scoreOutfit(o,S.occ,ctx()); return {ids:idsOf(o),score:r.score,reasons:r.reasons,style:r.style,rank:f.rank,edited:true,orig:f.orig||f}; }
 // Tapping a piece shows it large with its name; swapping is an explicit button (it changes the outfit).
-function pieceAt(i,slot){ const f=S.fits[i]; if(!f) return null; const o=hydrate(f.ids); return slot.startsWith('acc')?o.acc[+slot.slice(3)]:o[slot]; }
+function pieceIn(o,slot){ return slot.startsWith('acc')?o.acc[+slot.slice(3)]:o[slot]; }
+/* Browsing in the preview changes nothing (v1.81.0, owner 2026-12-29): the arrows step PV, a copy of the outfit, and
+   "Use this piece" puts it in the outfit. Cancel, Close and Escape leave the outfit as it was. */
+let PV=null; // {i,slot,ids}: the outfit with the piece on show, once an arrow was used
 function openPiece(i,slot,again){
-  const it=pieceAt(i,slot); if(!it) return;
+  if(!again) PV=null;
+  const f0=S.fits[i]; if(!f0) return; const ids=PV?PV.ids:f0.ids, po=hydrate(ids), it=pieceIn(po,slot); if(!it) return;
   const src=thumbSrc(it), worn=it.worn||0;
   const big=it.cut?`<img data-cut="${esc(it.id)}" src="${esc(src)}" alt="${esc(it.name)}">`:(src?`<img ${it.photo&&!isEx(it)?`data-pick="${esc(it.id)}"`:''} src="${esc(src)}" alt="${esc(it.name)}">`:glyph(it));
-  const pager=(()=>{ const opts=swapOpts(hydrate(S.fits[i].ids),slot); if(opts.length<2) return ''; const k=opts.findIndex(x=>x.id===it.id);
+  const pager=(()=>{ const opts=swapOpts(po,slot); if(opts.length<2) return ''; const k=opts.findIndex(x=>x.id===it.id);
      return `<div class="ppager"><button type="button" class="ppg" data-pstep="-1" data-pi="${i}" data-slot="${esc(slot)}" aria-label="Previous option">${CHEV_L}</button><span class="pcount" aria-live="polite">${k<0?'':(k+1)+' of '+opts.length}</span><button type="button" class="ppg" data-pstep="1" data-pi="${i}" data-slot="${esc(slot)}" aria-label="Next option">${CHEV_R}</button></div>`; })();
   const html=sheetHead(esc(it.name))+`<div class="gbody"><div class="gmedia">
    ${it.cut||it.photo||src?`<div class="gpic zoomable ${it.cut?'studio':''}" data-view="${esc(it.id)}" role="button" aria-label="See full size">${big}<span class="zoomhint" aria-hidden="true">${ZOOM_ICON}</span></div>`:`<div class="gpic studio">${big}</div>`}
@@ -3116,8 +3122,8 @@ function openPiece(i,slot,again){
    <p class="ginfo">${esc(CAT[it.cat].label)} · ${COND[it.cond??4]} · ${worn===1?'Worn 1 time':'Worn '+worn+' times'}${it.lastWorn?' · '+'Last worn '+esc(it.lastWorn):''}</p>
    ${it.notes?`<p class="hint" style="margin:0">${esc(it.notes)}</p>`:''}
    ${S.fits[i]&&S.fits[i].worn?(loggedToday(it.id)?`<button class="linkbtn" data-punlog="${esc(it.id)}">I did not wear it today: remove it from today's log</button>`:'')
-     :`${slot==='outer'&&!hydrate(S.fits[i].ids).coat&&swapOpts(hydrate(S.fits[i].ids),'coat').length?`<button class="btn" data-pcoat="${i}">Add a coat over it</button>`:''}${DROPPABLE(slot,hydrate(S.fits[i].ids))?`<button class="linkbtn" data-pdrop="${i}" data-slot="${esc(slot)}">Not wearing it: leave it out of this outfit</button>`:''}`}</div></div>
-   ${isEx(it)?'':`<div class="row sheet-actions"><button class="btn" data-edit="${esc(it.id)}">Open item</button></div>`}`;
+     :`${slot==='outer'&&!po.coat&&swapOpts(po,'coat').length?`<button class="btn" data-pcoat="${i}">Add a coat over it</button>`:''}${DROPPABLE(slot,po)?`<button class="linkbtn" data-pdrop="${i}" data-slot="${esc(slot)}">Not wearing it: leave it out of this outfit</button>`:''}`}</div></div>
+   ${pager||!isEx(it)?`<div class="row sheet-actions">${pager?`<button class="btn primary" data-puse="${i}" ${PV&&idsKey(ids)!==idsKey(f0.ids)?'':'disabled'}>Use this piece</button><button class="btn ghost" data-close>Cancel</button>`:''}${isEx(it)?'':`<button class="btn${pager?' ghost':''}" data-edit="${esc(it.id)}">Open item</button>`}</div>`:''}`;
   const sh=again&&$('#sheetRoot').innerHTML?document.querySelector('#sheetRoot .sheet'):null;
   if(sh) sh.innerHTML=html; else openSheet(html,'gsheet');
   setTimeout(()=>{ hydrateCuts(); const im=document.querySelector('#sheetRoot .gpic img[data-pick]'); if(im) upPic(im); },0);
@@ -3156,6 +3162,7 @@ async function saveLogEdit(){
   toast(items.length?'Log updated: '+items.length+' piece'+(items.length===1?'':'s')+'.':'Log removed.');
 }
 function loggedToday(id){ return allLog().some(e=>e.date===todayISO()&&(e.items||[]).includes(id)); }
+document.addEventListener('click',e=>{ if(!UNDO||!e.target.closest||!e.target.closest('[data-undo]')) return; const f=UNDO; UNDO=null; clearTimeout(toast.t); $('#toastRoot').innerHTML=''; f(); });
 // Takes one piece out of today's log (it was suggested and logged, but not worn): fixes the entry and the piece's counts.
 async function unlogPiece(id){
   const e=allLog().find(x=>x.date===todayISO()&&(x.items||[]).includes(id)); const it=byId(id); if(!e||!it) return;
@@ -3181,23 +3188,22 @@ function swapOpts(o,slot){
   if(slot==='top'){ const o0=Object.assign({},o); delete o0.under; return swapCandidates(o0,'top',allItems(),S.occ,ctx()); }
   return swapCandidates(o,slot,allItems(),S.occ,ctx());
 }
-function swap(i,slot,dir){
+// The outfit with the next or previous piece in this spot; null when there is no other.
+function stepPiece(ids,slot,dir){
   dir=dir===-1?-1:1; const step=(list,id)=>{ const n=list.length, k=list.findIndex(x=>x.id===id); return list[((k<0?(dir>0?-1:0):k)+dir+n)%n]; };
-  const f=S.fits[i]; if(!f) return; const o=hydrate(f.ids);
-  if(slot.startsWith('acc')){
-    const k=+slot.slice(3); const cur=o.acc[k]; if(!cur) return;
-    const opts=swapOpts(o,slot); if(opts.length<2){ toast('No other '+CAT[cur.cat].label.toLowerCase()+' for this occasion.'); return; }
-    o.acc[k]=step(opts,cur.id);
-  } else {
-    const cands=swapOpts(o,slot); const cur=o[slot];
-    if(slot==='under'){ if(cands.length<2) return; o.under=step(cands,cur.id); S.fits[i]=editedFit(f,o); renderOutfits(); return; }
-    if(cands.length<2){ toast('No other '+CAT[slot==='outer'||slot==='coat'?'outerwear':slot].label.toLowerCase()+' for this occasion.'); return; }
-    o[slot]=step(cands,cur.id);
-    if(slot==='top'&&o.under&&(!layeredOver(o.top)||o.under.id===o.top.id)) delete o.under; // a plain top is worn on its own
-    if(slot==='top'&&needsBase(o.top)&&!o.under){ const u=swapCandidates(o,'under',allItems(),S.occ,ctx())[0]; if(u) o.under=u; }
-  }
-  S.fits[i]=editedFit(f,o); renderOutfits(); // the open preview shows the new piece and its place in the list
+  const o=hydrate(ids), cur=pieceIn(o,slot); if(!cur) return null;
+  const opts=swapOpts(o,slot); if(opts.length<2) return null;
+  const nx=step(opts,cur.id);
+  if(slot.startsWith('acc')){ o.acc[+slot.slice(3)]=nx; return o; }
+  o[slot]=nx;
+  if(slot==='top'&&o.under&&(!layeredOver(o.top)||o.under.id===o.top.id)) delete o.under; // a plain top is worn on its own
+  if(slot==='top'&&needsBase(o.top)&&!o.under){ const u=swapCandidates(o,'under',allItems(),S.occ,ctx())[0]; if(u) o.under=u; }
+  return o;
 }
+function usePiece(i){ const f=S.fits[i]; if(!f||!PV||PV.i!==i) return; const {ids,slot}=PV; PV=null;
+  const nf=editedFit(f,hydrate(ids)); S.fits[i]=nf; closeSheet(); renderOutfits();
+  const at=document.querySelector(`#fits [data-swap="${i}"][data-slot="${slot}"]`); if(at) at.focus({preventScroll:true});
+  toast('Outfit changed.',6000,()=>{ if(S.fits[i]===nf){ S.fits[i]=f; renderOutfits(); } }); }
 function loadExamples(){
   const d=n=>new Date(Date.now()-n*DAY).toISOString().slice(0,10);
   const mk=(id,name,cat,colors,formality,occ,cond,lw,extra)=>Object.assign({id:'ex-'+id,name,cat,colors,formality,occ,cond,lastWorn:lw==null?undefined:d(lw),created:d(400),lastCheck:d(60),worn:12,wearsSinceCheck:4,status:'active'},extra||{});
@@ -3216,7 +3222,7 @@ function loadExamples(){
     mk(23,'Navy dress socks','socks',['navy'],3,['work','out'],4,3), mk(24,'Brown dress socks','socks',['brown'],3,['work','out'],4,6),
     mk(28,'White dress shirt','top',['white'],4,['formal'],5,40), mk(29,'Navy suit trousers','bottom',['navy'],5,['formal'],5,40), mk(30,'Black oxford shoes','shoes',['black'],5,['formal'],5,40),
     mk(25,'White athletic socks','socks',['white'],1,['sport','home','chores'],3,2), mk(26,'Burgundy patterned socks','socks',['burgundy','navy'],2,['out'],5,15)];
-  renderAll(); toast('Example closet loaded. It is not saved.');
+  renderAll(); if(!S.demo) toast('Example closet loaded. It is not saved.'); // the demo has its own bar, and the toast covered Wear this
 }
 async function confirmAll(){
   if(S.busy) return;
@@ -3334,6 +3340,7 @@ document.addEventListener('click',async e=>{
     case 'camBatch': { closeSheet(); if(S.busy) return; const shots=await openCamera('batch'); addPhotos(shots); return; }
     case 'bulk': { closeSheet(); if(S.busy) return; const files=await pickFiles(true); addPhotos(files); return; }
     case 'add': closeSheet(); openEditor(null); return;
+    case 'addmenu': if(S.busy) toast('Still adding the last batch…'); else openAddMenu(); return;
     case 'examples': loadExamples(); return;
     case 'confirmAll': confirmAll(); return;
     case 'clearEx': S.examples=[]; S.exLog=[]; renderAll(); return;
@@ -3441,11 +3448,13 @@ document.addEventListener('click',async e=>{
   if(ds.plan!==undefined){ const f=S.fits[+ds.plan]; if(!f) return; if(planSet({day:tomorrowISO(),occ:S.occ,ids:JSON.parse(JSON.stringify(f.ids))})!==false) toast('Planned for tomorrow. It will be the first outfit in the morning.',4000); return; }
   if(ds.swap!==undefined){ openPiece(+ds.swap,ds.slot); return; }
   if(ds.pdrop!==undefined){ dropPiece(+ds.pdrop,ds.slot); return; }
-  if(ds.pcoat!==undefined){ const i=+ds.pcoat, f=S.fits[i]; if(!f) return; const o=hydrate(f.ids), c=swapOpts(o,'coat')[0]; if(!c) return;
+  if(ds.pcoat!==undefined){ const i=+ds.pcoat, f=S.fits[i]; if(!f) return; const o=hydrate(PV&&PV.i===i?PV.ids:f.ids), c=swapOpts(o,'coat')[0]; if(!c) return;
     o.coat=c; S.fits[i]=editedFit(f,o); closeSheet(); renderOutfits(); toast(c.name+' added over '+o.outer.name+'. Tap it to choose another coat.',4000); return; }
   if(ds.punlog){ unlogPiece(ds.punlog); return; }
-  if(ds.pstep!==undefined){ const k=+ds.pi, sl=ds.slot; const before=pieceAt(k,sl); swap(k,sl,+ds.pstep); const after=pieceAt(k,sl);
-    if(after&&before&&after.id!==before.id){ openPiece(k,sl,true); const b=document.querySelector('#sheetRoot [data-pstep="'+ds.pstep+'"]'); if(b) b.focus(); } return; }
+  if(ds.pstep!==undefined){ const k=+ds.pi, sl=ds.slot, f=S.fits[k]; if(!f) return; const o=stepPiece(PV?PV.ids:f.ids,sl,+ds.pstep); if(!o) return;
+    PV={i:k,slot:sl,ids:idsOf(o)}; openPiece(k,sl,true); const b=document.querySelector('#sheetRoot [data-pstep="'+ds.pstep+'"]'); if(b) b.focus(); return; }
+  if(ds.puse!==undefined){ usePiece(+ds.puse); return; }
+  if(ds.owncat){ S.cat=ds.owncat; renderCloset(); goTab('closet'); toast('Open a piece, then choose its occasions under More details.',6000); return; }
   if(ds.donate){ if(await patchItem(ds.donate,{status:'donated',donatedOn:todayISO()})) toast('Marked as donated'); return; }
   if(ds.recycle){ if(await patchItem(ds.recycle,{status:'recycled',recycledOn:todayISO()})) toast('Marked as recycled'); return; }
   if(ds.restore){ if(await patchItem(ds.restore,{status:'active'})) toast('Back in your closet'); return; }
@@ -3570,7 +3579,7 @@ function showWelcome(){
     <span class="wh-acts"><button type="button" class="langbtn" id="g-langbtn" aria-label="Language">${GLOBE_ICON}<span class="ln" data-notr>${esc(langName(I18N.lang))}</span></button><button type="button" class="btn" id="g-signin">Sign in</button></span></header>
    <div class="wh-main">
     <section class="wh-hero" aria-labelledby="wh-h1">
-     <div class="wh-intro"><h1 id="wh-h1">Get dressed in seconds.</h1><p class="wh-lead">Wearcycle picks today's outfit from clothes you already own, for the weather and where you're going.</p></div>
+     <div class="wh-intro"><h1 id="wh-h1">Get dressed in seconds.</h1><p class="wh-lead">Wearcycle picks today's outfit from clothes you already own, for the weather and where you're going.</p><p class="wh-start">Start with three pieces: a top, a bottom and shoes.</p></div>
      <div class="wh-card" id="wh-card">${wexCard()}</div>
      <div class="wh-act"><button type="button" class="btn primary cta" data-welcome="up">Create a free account</button><button type="button" class="btn wh-demo" id="g-demo">Look around an example closet</button>
       <p class="wh-trust">No ads. No tracking. Delete everything whenever you want.</p></div>
@@ -3598,18 +3607,23 @@ document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closes
   showLogin('',t.dataset.welcome,true); });
 /* Example closet without an account: the app with the example pieces only. UID stays null, settings are not saved,
    and anything that would add or store something asks for an account instead. */
-const DEMO_BLOCK='#addBtn,#rulesBtn,#railSettings,[data-ai],[data-act^="inspo"],[data-act^="scan"],[data-needgot],'+['camBatch','bulk','add','ideas','export','wipe','signout','chpass','server','cutAll','cutOutfit','cropAll','reminders','clearEx','examples'].map(a=>`[data-act="${a}"]`).join(',');
+const DEMO_BLOCK='#addBtn,#rulesBtn,#railSettings,[data-ai],[data-act^="inspo"],[data-act^="scan"],[data-needgot],'+['camBatch','bulk','add','addmenu','ideas','export','wipe','signout','chpass','server','cutAll','cutOutfit','cropAll','reminders','clearEx','examples'].map(a=>`[data-act="${a}"]`).join(',');
 function startDemo(){
   S.demo=true; UID=null; S.occ=OCC[WEX_OCC]?WEX_OCC:defaultOcc(); S.loaded=true;
-  $('#gate').hidden=true; $('#appRoot').hidden=false; loadExamples();
+  $('#gate').hidden=true; $('#appRoot').hidden=false; window.scrollTo(0,0); loadExamples(); // from the top, wherever the welcome page was scrolled
 }
-function demoAsk(){ openSheet(sheetHead('Create an account to add your own clothes')+`<p>This is an example closet. With a free account you can photograph your own clothes, and everything is saved.</p>
+// The sheet speaks about what was tapped (v1.81.0): adding clothes, Settings, or a feature that needs real clothes.
+const DEMO_SAY={add:['Create an account to add your own clothes','This is an example closet. With a free account you can photograph your own clothes, and everything is saved.'],
+  set:['Create an account to change settings','This is an example closet with fixed settings. With a free account you can set your style, work dress code, weather and more.'],
+  use:['Create an account to use this','This is an example closet. With a free account this works with your own clothes, and everything is saved.']};
+function demoAsk(el){ const k=el&&el.matches('#rulesBtn,#railSettings')?'set':!el||el.matches('#addBtn,[data-act="camBatch"],[data-act="bulk"],[data-act="add"],[data-act="addmenu"]')?'add':'use';
+  openSheet(sheetHead(DEMO_SAY[k][0])+`<p>${DEMO_SAY[k][1]}</p>
   <div class="row"><button class="btn primary" data-demo="up">Create a free account</button><button class="btn ghost" data-demo="stay">Keep looking</button></div>`); }
 function demoBar(){ return S.demo?`<div class="banner demobar"><div><b>Example closet.</b> <span>Nothing is saved.</span></div><button class="btn sm primary" data-demo="up">Create account</button><button class="btn sm ghost" data-demo="leave">Leave</button></div>`:''; }
 document.addEventListener('click',e=>{ if(!S.demo) return; const t=e.target.closest&&e.target.closest('[data-demo]');
   if(t){ e.preventDefault(); e.stopPropagation(); const k=t.dataset.demo; if(k==='stay'){ closeSheet(); return; }
     history.replaceState(null,'',location.pathname+location.search+(k==='up'?'#signup':'')); location.reload(); return; }
-  const b=e.target.closest&&e.target.closest(DEMO_BLOCK); if(b){ e.preventDefault(); e.stopPropagation(); demoAsk(); } },true);
+  const b=e.target.closest&&e.target.closest(DEMO_BLOCK); if(b){ e.preventDefault(); e.stopPropagation(); demoAsk(b); } },true);
 function showSetup(again){
   showGate(`<div class="card2"><h3>Connect your database</h3>
     <p class="hint">Paste the two values from your Supabase project (Project Settings, then API Keys). Both are safe to keep on this device. Never paste a secret key here.</p>

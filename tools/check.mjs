@@ -1092,8 +1092,16 @@ async function flows(browser, base, state, data) {
     await page.click('#sheetRoot [data-pstep="1"]'); await page.waitForTimeout(150); await settle(page);
     const name2 = (await page.textContent('#sheetRoot .sheet h3')).trim();
     assert(name2 && name2 !== name1, 'Swap kept "' + name1 + '"');
+    // v1.81.0: browsing only previews; "Use this piece" applies it, Undo takes it back
     await closeSheet(page);
-    assert(await page.$('.fit.hero [data-revert]'), 'no "Back to suggestion" after a swap');
+    assert(!(await page.$('.fit.hero [data-revert]')), 'closing the preview changed the outfit');
+    const use = async () => { await page.click('.fit.hero [data-swap][data-slot="top"]'); await page.waitForSelector('#sheetRoot .sheet');
+      assert(await page.$eval('#sheetRoot [data-puse]', b => b.disabled), '"Use this piece" is on before browsing');
+      await page.click('#sheetRoot [data-pstep="1"]'); await page.waitForTimeout(150); await page.click('#sheetRoot [data-puse]'); await settle(page); };
+    await use(); assert(await page.$('.fit.hero [data-revert]'), 'no "Back to suggestion" after a swap');
+    await page.click('#toastRoot [data-undo]'); await settle(page);
+    assert(!(await page.$('.fit.hero [data-revert]')), 'Undo did not restore the outfit');
+    await use();
     await page.click('.fit.hero [data-revert]'); await settle(page);
     assert(!(await page.$('.fit.hero [data-revert]')), '"Back to suggestion" did not restore the outfit');
     return '"' + name1 + '" swapped for "' + name2 + '", then restored';
