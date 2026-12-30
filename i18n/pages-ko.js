@@ -3,7 +3,7 @@ I18N.add("ko",{
 "Wearcycle privacy": "Wearcycle 개인정보",
 "Privacy at Wearcycle": "Wearcycle의 개인정보 보호",
 "This translation was made with AI and is for convenience. If it differs from the English version, the English version applies.": "이 번역은 이해를 돕기 위해 AI로 만든 것입니다. 영어 원문과 다를 경우 영어 원문이 적용됩니다.",
-"Last updated November 22, 2026. Wearcycle is a personal wardrobe app. This notice explains what it collects, why, where it is stored, who processes it, and what you can do about it. It follows the ten principles of Canada's private-sector privacy law (PIPEDA).": "최종 업데이트: 2026년 11월 22일. Wearcycle은 내 옷을 관리하는 개인용 앱입니다. 이 안내는 무엇을 수집하는지, 왜 수집하는지, 어디에 저장하는지, 누가 처리하는지, 그리고 여러분이 무엇을 할 수 있는지 설명합니다. 캐나다 민간 부문 개인정보 보호법(PIPEDA)의 10가지 원칙을 따릅니다.",
+"Last updated December 29, 2026. Wearcycle is a personal wardrobe app. This notice explains what it collects, why, where it is stored, who processes it, and what you can do about it. It follows the ten principles of Canada's private-sector privacy law (PIPEDA).": "최종 업데이트: 2026년 12월 29일. Wearcycle은 내 옷을 관리하는 개인용 앱입니다. 이 안내는 무엇을 수집하는지, 왜 수집하는지, 어디에 저장하는지, 누가 처리하는지, 그리고 여러분이 무엇을 할 수 있는지 설명합니다. 캐나다 민간 부문 개인정보 보호법(PIPEDA)의 10가지 원칙을 따릅니다.",
 "Who is responsible": "책임자",
 "The Wearcycle owner is accountable for your information. Questions, requests and complaints:": "Wearcycle 소유자가 여러분의 정보에 책임을 집니다. 질문, 요청, 불만 사항:",
 ". You will get an answer within 30 days.": ". 30일 이내에 답변을 드립니다.",
@@ -12,7 +12,7 @@ I18N.add("ko",{
 "Why": "이유",
 "Email address and password (stored hashed, never readable)": "이메일 주소와 비밀번호(해시로 저장되며 읽을 수 없음)",
 "To sign you in and send sign-in emails (confirmation, password reset).": "로그인하고 로그인 이메일(확인, 비밀번호 재설정)을 보내기 위해.",
-"Photos of your clothes, cut-outs, and the details you or Claude fill in (name, category, colours, condition, notes, price paid if you add it)": "옷 사진, 누끼 이미지, 그리고 여러분이나 Claude가 채운 정보(이름, 카테고리, 색상, 상태, 메모, 추가한 경우 구매 가격)",
+"Photos of your clothes, cut-outs, and the details you or Claude fill in (name, category, colours, condition, repairs, notes, price paid if you add it)": "옷 사진, 누끼 이미지, 그리고 여러분이나 Claude가 채운 정보(이름, 카테고리, 색상, 상태, 수선, 메모, 추가한 경우 구매 가격)",
 "To show your closet and build outfits from it.": "옷장을 보여 주고 코디를 만들기 위해.",
 "Outfit log (what you wore and when, and the outfit you plan for the next day) and your settings (style, shopping department, dress code, reminders, holidays, language, the colors you keep as suiting you; never the selfie used to find them)": "코디 기록(언제 무엇을 입었는지, 다음 날로 정한 코디)과 설정(스타일, 쇼핑 매장, 복장 규정, 알림, 기념일, 언어, 나에게 어울리는 색. 색을 찾을 때 쓴 셀카는 저장하지 않음)",
 "To rotate outfits, spot unworn pieces and remind you about care and laundry.": "코디를 돌려 가며 추천하고, 안 입는 옷을 찾고, 관리와 세탁을 알려 주기 위해.",
@@ -162,5 +162,8 @@ I18N.add("ko",{
 "Care: \"Not getting picked\" is now \"Rediscover\" and leaves out clothes you wore in the last 30 days.": "관리: '선택되지 않는 아이템'이 '다시 입어 보기'로 바뀌었고, 지난 30일 동안 입은 옷은 나오지 않아요.",
 "Around holidays, the buttons keep Wearcycle's coral. The greeting and the small icon on the logo stay.": "기념일 무렵에도 버튼은 Wearcycle의 코랄색을 유지해요. 인사와 로고의 작은 아이콘은 그대로예요.",
 "When an occasion does not have enough clothes, the first button now takes you to clothes you own; shopping comes second.": "어떤 상황에 옷이 부족하면 첫 번째 버튼이 이제 가지고 있는 옷으로 안내해요. 쇼핑은 그다음이에요.",
-"Care: clothes you added in the last 30 days no longer appear in \"Rediscover\".": "관리: 지난 30일 동안 추가한 옷은 '다시 입어 보기'에 더 이상 나오지 않아요."
+"Care: clothes you added in the last 30 days no longer appear in \"Rediscover\".": "관리: 지난 30일 동안 추가한 옷은 '다시 입어 보기'에 더 이상 나오지 않아요.",
+"After \"Wear this\", the app tells you that you are set for today, with one fact from your own log: a piece back after a long time, a first pairing, or what a wear now costs. Laundry is one quiet line instead of a message over the screen.": "'이 코디 입기' 후에 오늘 옷이 준비됐다고 알려 주고, 내 기록에서 찾은 사실 하나를 보여 줘요. 오랜만에 입은 옷, 첫 조합, 1회 착용 비용 같은 것들이에요. 세탁은 화면을 가리는 메시지 대신 한 줄로 나와요.",
+"Your month: see how many of your pieces you wore, what came back into use, and what you repaired or passed on. Open it from the diary, or from the Outfits screen in the first week of a month, and share it as a picture.": "한 달 돌아보기: 몇 벌을 입었는지, 무엇을 다시 입었는지, 무엇을 수선하거나 나눴는지 볼 수 있어요. 일기에서, 또는 매달 첫 주에는 코디 화면에서 열고 이미지로 공유하세요.",
+"When you mark a repair as fixed, the date is kept so your month can show it.": "수선 완료로 표시하면 날짜가 저장되어 한 달 돌아보기에 나와요."
 });

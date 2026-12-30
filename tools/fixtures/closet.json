@@ -643,7 +643,7 @@
     ],
     "cond": 4,
     "warmth": 2,
-    "status": "active",
+    "fixedOn": "2026-10-05", "status": "active",
     "created": "2026-03-01",
     "lastCheck": "2026-08-15",
     "worn": 15,

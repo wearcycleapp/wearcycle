@@ -1540,3 +1540,21 @@ button.idea.shop .go{align-self:flex-end;margin-top:4px}
 .pickbar{position:sticky;bottom:0;background:var(--bg);padding-top:10px;margin-top:8px;z-index:1}
 .esspick .lrow[aria-pressed="true"]{background:var(--accent-soft)}
 .esspick .lrow[aria-pressed="true"]::after{content:"\2713";margin-left:auto;padding-left:8px;font-weight:700;font-size:18px;color:var(--accent)}
+
+/* v1.82.0 (UX plan phase 2): "You're set for today" after Wear this, and the month recap */
+.fit-h.set{align-items:center;gap:12px}
+.setok{width:44px;height:44px;flex:none;border-radius:12px;display:grid;place-items:center;background:var(--good-soft);color:var(--good)} .setok svg{width:26px;height:26px}
+.fit-h.set .setT{font:800 26px/1.1 var(--f-display);letter-spacing:.01em;display:block}
+.fit-h.set .fact{display:block;margin-top:3px;font-size:15px;line-height:1.35;color:var(--ink);overflow-wrap:anywhere} .fit-h.set .fact b{font-weight:700;display:inline;font-size:inherit}
+.washline{display:flex;align-items:center;gap:8px;margin:10px 0 0;font-size:14px;line-height:1.35;color:var(--muted)} .washline svg{width:20px;height:20px;flex:none}
+.ydaynote.month .t{color:var(--ink);font-weight:600}
+.cal-r{text-align:center;margin:0 0 12px}
+.rc-big{display:flex;align-items:flex-end;gap:12px;margin:4px 0 16px} .rc-big b{font:800 88px/.8 var(--f-display)} .rc-big span{font-size:16px;line-height:1.3;max-width:16em;font-weight:600}
+.rc-wall{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.rc-p{position:relative;display:grid;place-items:center;aspect-ratio:1;border-radius:12px;overflow:hidden;background:radial-gradient(120% 90% at 50% 40%,var(--canvas-1) 0%,var(--canvas-2) 100%)}
+.rc-p img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover} .rc-p img.fitted{object-fit:contain} .rc-p img[data-cut],.rc-p img.cut{object-fit:contain;padding:8%;box-sizing:border-box} .rc-p svg{width:58%;height:58%}
+.rc-list{list-style:none;margin:0;padding:0}
+.rc-l{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)} .rc-l>span:last-child{flex:1;min-width:0;overflow-wrap:anywhere} .rc-l b{display:block;font-size:15px} .rc-l>span:last-child span{font-size:14px;color:var(--muted)}
+.rc-ps{display:flex;gap:4px;flex:none} .rc-ps .rc-p{width:48px;height:48px;border-radius:8px}
+.rc-act .btn svg{width:18px;height:18px;margin-right:8px;vertical-align:-3px}
+@media (min-width:700px) and (min-height:600px){ .rc-wall{grid-template-columns:repeat(6,minmax(0,1fr))} }

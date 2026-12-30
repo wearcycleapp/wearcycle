@@ -1,6 +1,6 @@
 /* Wearcycle app: UI, camera, Supabase storage and Claude calls. Pure scoring rules live in logic.js. */
 'use strict';
-const APP_VERSION='1.81.1';
+const APP_VERSION='1.82.0';
 const {PALETTES,paletteOf,CATS,CAT,ACCESSORY,GARMENT,OCCASIONS,OCC,COND,FORM,COLORS,colorName,DAY,
   daysSince,notPicked,isActive,primary,effectiveOccasions,eligible,coreOf,scoreOutfit,makeRng,suggest,swapCandidates,careFlags,gaps,versatility,
   warmthOf,rainReady,wxFeel,wxWet,needsLayer,needsBase,layeredOver,SEASONS,seasonPlan,seasonChecklist,seasonRotation,HOLIDAYS,upcomingHolidays,STYLES,STYLE_IDS,setDept,styleDesc,pieceStyles,learnStyles,essentials,canOpen,canUnder,needsBelt,beltPool,washEvery,NOWASH,repairOk,REPAIR_OCC,DRESS_CODES,setDressCode,workOk,formalOk,midLayer,coatOk}=WardrobeLogic;
@@ -1099,7 +1099,7 @@ function fitKit(){
   const cta=hero.querySelector('.ctarow'); if(!cta||!MQ_AUP.matches) return;
   const nav=document.querySelector('nav.tabs'), nr=nav&&nav.getClientRects().length?nav.getBoundingClientRect():null;
   const limit=(nr&&nr.top>innerHeight/2?nr.top:innerHeight)-8;
-  const over=Math.ceil(cta.getBoundingClientRect().bottom+window.scrollY-limit); if(over<=0) return;
+  const wl=hero.querySelector('.washline'), over=Math.ceil((wl||cta).getBoundingClientRect().bottom+window.scrollY-limit); if(over<=0) return;
   const pic=hero.querySelector('.kit .kpic'), fl=hero.querySelector('.herokit .flatlay');
   if(pic) hero.style.setProperty('--kmax',Math.max(100,Math.floor(pic.getBoundingClientRect().height-over))+'px');
   else if(fl) hero.style.setProperty('--fmax',Math.max(200,Math.floor(fl.getBoundingClientRect().height-over))+'px');
@@ -1112,12 +1112,16 @@ const UNDO_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 const SHARE_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
 const CHEV_D='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
 // Header of the selected outfit: rank (the #1 pick in coral), title, style, match label; Adjust on the right.
-function fitHead(f,i,count){ const m=match(f); const title=f.edited?'Your version':i===0?(f.planned?'Planned last night':S.when?'Tomorrow’s pick':'Today’s pick'):'Option '+f.rank;
+const CHECK_BIG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+function fitHead(f,i,count){ const m=match(f);
+  if(f.worn&&!S.when) return `<header class="fit-h set"><span class="setok">${CHECK_BIG}</span><span class="rk-l"><b class="setT">You’re set for today</b>${f.fact?`<span class="fact" data-notr>${f.fact.h}</span>`:''}</span></header>`;
+  const title=f.edited?'Your version':i===0?(f.planned?'Planned last night':S.when?'Tomorrow’s pick':'Today’s pick'):'Option '+f.rank;
   return `<header class="fit-h"><span class="rank ${i===0&&!f.edited?'top':''}" aria-hidden="true">${pad2(f.rank)}</span><span class="rk-l"><b>${title}${f.style&&STYLES[f.style]?`<em class="stylepill">${STYLES[f.style].label}</em>`:''}</b><span>${m.label}${bars(m.bars)}${count?`<em class="ofn">${i+1} of ${S.fits.length}</em>`:''}</span></span>
     <button class="iconbtn" data-act="adjust" aria-label="Adjust: outer layer, view and palette">${ADJ_ICON}</button></header>`; }
-function tapBar(f,i){ return f.edited&&f.orig?`<div class="editbar"><span>You changed this outfit.</span><button class="btn sm" data-revert="${i}">${UNDO_ICON}Back to suggestion</button></div>`
+function tapBar(f,i){ if(f.worn&&!S.when) return f.wash&&f.wash.length?`<p class="washline">${WASH_ICON}<span data-notr>${esc(I18N.t('To the wash after today: {A}',{A:f.wash.join(', ')}))}</span></p>`:'';
+  return f.edited&&f.orig?`<div class="editbar"><span>You changed this outfit.</span><button class="btn sm" data-revert="${i}">${UNDO_ICON}Back to suggestion</button></div>`
   :`<p class="taphint">${SWAP_ICON}<span>${S.fits.length>1&&!dirB()?'Swipe the pictures for other outfits. Tap a piece to see it or swap it.':'Tap a piece to see it or swap it'}</span></p>`; }
-function ctaRow(f,i){ return `<div class="ctarow">${S.when?(planHas(f)?'<button class="worn-ok linkish" data-act="unplan">✓ Planned for tomorrow · Undo</button>':`<button class="btn cta grow" data-plan="${i}">Plan for tomorrow</button>`):f.worn?'<button class="worn-ok linkish" data-act="todaylog">✓ Logged as worn today · Correct</button>':`<button class="btn cta grow" data-wear="${i}">Wear this</button>`}
+function ctaRow(f,i){ return `<div class="ctarow">${S.when?(planHas(f)?'<button class="worn-ok linkish" data-act="unplan">✓ Planned for tomorrow · Undo</button>':`<button class="btn cta grow" data-plan="${i}">Plan for tomorrow</button>`):f.worn?'<button class="worn-ok linkish" data-act="todaylog">Wearing today · Edit</button>':`<button class="btn cta grow" data-wear="${i}">Wear this</button>`}
   <button class="btn iconb" data-act="share" aria-label="Share this outfit">${SHARE_ICON}</button></div>`; }
 function addRow(f,i,o){
   const canAddUnder=o.top&&!o.under&&layeredOver(o.top)&&swapCandidates(o,'under',allItems(),S.occ,ctx()).length;
@@ -1140,7 +1144,7 @@ function heroCard(f,i){
       ${first?`<ul class="why why1">${whyLi(first)}</ul>`:''}
       <details class="whybox"><summary>${rest.length?(rest.length===1?'1 more reason':rest.length+' more reasons'):'Why this outfit?'}${notesPill(rest.filter(r=>r.neg).length)}${CHEV_D}</summary>${rest.length?`<ul class="why">${rest.map(whyLi).join('')}</ul>`:''}${rankNote()}</details>
       ${paletteStrip(o)}${cutNote(o)}
-      <button class="linkbtn" data-act="logOther">Wore something else? Log it</button></div></article>${ydayNote()}`;
+      <button class="linkbtn" data-act="logOther">Wore something else? Log it</button></div></article>${monthNote()}${ydayNote()}`;
 }
 /* Phones (v1.79.0, owner 2026-12-20: "there are no instructions or arrows to click, so any user won't know what to do
    to see the other outfits"): ‹ and › at the sides of the main pictures (or the board) step through the options, as a
@@ -1162,7 +1166,12 @@ function optNav(){ return `<div class="optnav"><button type="button" class="kitn
 /* Yesterday not logged (v1.78.0, owner 2026-12-05: "I forgot to log it and for today it is recommending several clothes
    that I wore yesterday"). Under today's pick, while the person logs outfits (one in the last 14 days) and nothing is
    logged for yesterday; ✕ hides it until the next day. It opens What I wore on Yesterday with nothing selected. */
-function ydayNote(){ if(S.when) return ''; const y=yesterdayISO(), L=allLog(); let off=null; try{ off=localStorage.getItem('wearcycle.ydayOff'); }catch(e){}
+/* The month before is ready to look back on (v1.82.0): in the first 7 days of a month, until it is opened or dismissed. */
+const prevMonth=()=>{ const d=new Date(); return new Date(d.getFullYear(),d.getMonth()-1,1); };
+function monthNote(){ if(S.when||new Date().getDate()>7) return ''; const p=prevMonth(), y=p.getFullYear(), m=p.getMonth(); let off=null; try{ off=localStorage.getItem('wearcycle.monthOff'); }catch(e){}
+  if(off===monthKey(y,m)||!recapReady(y,m)) return '';
+  return `<div class="ydaynote month" role="note"><span class="t" data-notr>${esc(I18N.t('Your {A} is ready',{A:monthName(y,m)}))}</span><button type="button" class="btn sm" data-recap="${y}-${m}">See it</button><button type="button" class="iconbtn" data-act="monthOff" aria-label="Dismiss">✕</button></div>`; }
+function ydayNote(){ if(S.when||(S.fits[S.sel]&&S.fits[S.sel].worn)) return ''; const y=yesterdayISO(), L=allLog(); let off=null; try{ off=localStorage.getItem('wearcycle.ydayOff'); }catch(e){}
   if(off===y||L.some(e=>e.date===y)) return '';
   const from=new Date(Date.now()-14*DAY).toISOString().slice(0,10); if(!L.some(e=>e.date>=from)) return '';
   return `<div class="ydaynote" role="note"><span class="t">Nothing logged for yesterday</span><button type="button" class="btn sm" data-act="logYesterday">Log yesterday</button><button type="button" class="iconbtn" data-act="ydayOff" aria-label="Dismiss">✕</button></div>`; }
@@ -1256,7 +1265,7 @@ function lookAlt(f,i){ const o=hydrate(f.ids), m=match(f);
 function whySection(){ const f=S.fits[S.sel]; if(!f) return ''; const o=hydrate(f.ids), rs=reasonsOf(f,o);
   return `<section class="whysec" aria-labelledby="whyH"><h3 id="whyH">Why this outfit?${notesPill(rs.filter(r=>r.neg).length)}</h3>
     <div class="whycols"><div class="whymain">${rs.length?`<ul class="why">${rs.map(whyLi).join('')}</ul>`:''}${rankNote()}</div><div class="whyside">${paletteStrip(o)}${cutNote(o)}</div></div>
-    <button class="linkbtn" data-act="logOther">Wore something else? Log it</button></section>${ydayNote()}`; }
+    <button class="linkbtn" data-act="logOther">Wore something else? Log it</button></section>${monthNote()}${ydayNote()}`; }
 // Direction B: the selected board is square and sized so "Wear this" stays in the first screen (SCREENS.md: every
 // iPad and Windows size, 1366x630 included), never more than its share of the row, and never under 240px.
 function fitLooks(){
@@ -2663,7 +2672,7 @@ function drawDiary(){
   const title=first.toLocaleDateString(I18N.locale,{month:'long',year:'numeric'});
   openSheet(sheetHead('Outfit diary')+`
    <div class="cal-h"><button class="iconbtn" data-dmonth="-1" aria-label="Previous month">‹</button><b>${esc(title)}</b><button class="iconbtn" data-dmonth="1" aria-label="Next month">›</button></div>
-   <p class="hint" style="text-align:center">${monthCount} outfit${monthCount===1?'':'s'} logged this month</p>
+   <p class="hint" style="text-align:center">${monthCount} outfit${monthCount===1?'':'s'} logged this month</p>${recapReady(y,m)?`<p class="cal-r"><button class="btn" data-recap="${y}-${m}" data-notr>${esc(I18N.t('See your {A}',{A:monthName(y,m)}))}</button></p>`:''}
    <div class="cal">${['Mo','Tu','We','Th','Fr','Sa','Su'].map(w=>`<span class="cal-w">${w}</span>`).join('')}${cells.join('')}</div>
    <h3>${esc(new Date(DI.day+'T12:00').toLocaleDateString(I18N.locale,{weekday:'long',month:'long',day:'numeric'}))}</h3>
    ${es.length?es.map((e,k)=>{ const o=outfitFromIds(e.items||[]); return `<div class="dentry">${miniBoard(o)}<div class="dtxt"><b>${esc(OCC[e.occ]?.label||e.occ)}</b><span>${esc(coreOf(o).map(i=>i.name).join(', '))}</span><div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn sm" data-dedit="${k}">Correct</button><button class="btn sm ghost" data-dremove="${k}">Remove this log</button></div></div></div>`; }).join('')
@@ -2808,17 +2817,17 @@ async function shareImage(o){ const {W,H,M}=SHARE, cv=document.createElement('ca
   g.font=`800 56px ${SHARE.disp}`; g.fillStyle=SHARE.onInk; g.fillText('WEARCYCLE',M+92,footStart+92);
   return new Promise(r=>cv.toBlob(r,'image/png'));
 }
-async function shareOutfit(){
-  const f=S.fits[S.sel]; if(!f) return; const o=hydrate(f.ids);
+// Makes a picture and hands it to the phone's share sheet, or saves it where files cannot be shared.
+async function sharePng(make,name,title){
   toast('Preparing the image…',0);
-  const blob=await shareImage(o).catch(()=>null);
+  const blob=await make().catch(()=>null);
   $('#toastRoot').innerHTML='';
   if(!blob){ toast('Could not make the image.'); return; }
-  const file=new File([blob],'wearcycle-outfit.png',{type:'image/png'});
-  try{ if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:I18N.tr('My outfit')}); return; } }catch(e){ if(e&&e.name==='AbortError') return; }
-  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='wearcycle-outfit.png'; document.body.appendChild(a); a.click(); a.remove();
-  toast('Image saved to your downloads.');
+  const file=new File([blob],name,{type:'image/png'});
+  try{ if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file],title}); return; } }catch(e){ if(e&&e.name==='AbortError') return; }
+  saveBlob(blob,name); toast('Image saved to your downloads.');
 }
+async function shareOutfit(){ const f=S.fits[S.sel]; if(!f) return; const o=hydrate(f.ids); return sharePng(()=>shareImage(o),'wearcycle-outfit.png',I18N.tr('My outfit')); }
 
 // Wish list picture (v1.58.8): the same list as the text, drawn on the cream canvas with color swatches, sizes and
 // measurements; shared together with the text where the phone allows files, otherwise saved.
@@ -3042,6 +3051,76 @@ async function cropAll(){
 /* ---------- actions ---------- */
 // Adds one wear to each piece (count, last worn, laundry); used when logging and when pieces are added to a log.
 // Every piece is saved at once and the screen is drawn once, by logWear (v1.66.1; one render per piece froze phones).
+// "Wear this" shows the laundry in the outfit itself (f.wash) instead of a toast (v1.82.0).
+let WEARING=null;
+/* Placeholders in capitals ({A}): i18n.js turns {a} keys into patterns that would also match names people type ("My ...").
+   One true fact about the outfit being logged, worked out before this wear is counted (v1.82.0, owner approved 2026-12-29).
+   Rarest kind first, and not the kind shown last time when there is another. The app loads the latest 400 logged outfits,
+   so "first time" says nothing past that. No price, no cost per wear. */
+// A very long name is cut, so the button and the laundry line stay in the first screen on a small phone.
+const factName=it=>{ const n=[...(isEx(it)?I18N.tr(it.name):it.name)]; return `<b>${esc(n.length>32?n.slice(0,30).join('').trimEnd()+'…':n.join(''))}</b>`; };
+function wearFacts(list,day){ const log=allLog(), at=Date.parse(day), out=[], add=(k,t,v)=>out.push({k,h:I18N.t(t,v)}), main=list.filter(x=>['top','bottom','onepiece','outerwear','shoes'].includes(x.cat)), has=(e,x)=>(e.items||[]).includes(x.id);
+  const back=main.filter(x=>x.lastWorn&&daysSince(x.lastWorn,at)>=60).sort((a,b)=>a.lastWorn<b.lastWorn?-1:1)[0];
+  if(back) add('back','Back after {0} days: {A}',{0:Math.round(daysSince(back.lastWorn,at)),A:factName(back)});
+  const mile=main.find(x=>[10,25,50,100].includes((x.worn||0)+1));
+  if(mile) add('mile','Worn {0} times now: {A}',{0:mile.worn+1,A:factName(mile)});
+  const a=main.find(x=>x.cat==='top'), b=main.find(x=>x.cat==='bottom');
+  if(a&&b&&S.log.length<400&&log.length>=5&&log.some(e=>has(e,a))&&log.some(e=>has(e,b))&&!log.some(e=>has(e,a)&&has(e,b))) add('first','First time logged together: {A} and {B}',{A:factName(a),B:factName(b)});
+  const c=main.filter(x=>x.price>0&&x.worn>0&&money(x.price/x.worn)!==money(x.price/(x.worn+1))).sort((x,y)=>y.price/y.worn/(y.worn+1)-x.price/x.worn/(x.worn+1))[0];
+  if(c) add('cpw','{A}: now {B} per wear, down from {C}',{A:factName(c),B:esc(money(c.price/(c.worn+1))),C:esc(money(c.price/c.worn))});
+  const n=new Set(log.filter(e=>e.date.slice(0,7)===day.slice(0,7)).flatMap(e=>e.items||[]).concat(list.map(x=>x.id)).filter(byId)).size;
+  if(n>=8) add('month','{0} different pieces worn this month',{0:n});
+  return out; }
+function pickFact(list,day){ const fs=wearFacts(list,day); let last=null; try{ last=localStorage.getItem('wearcycle.fact'); }catch(e){}
+  const f=fs.find(x=>x.k!==last)||fs[0]||null; try{ if(f) localStorage.setItem('wearcycle.fact',f.k); }catch(e){} return f; }
+// The log of today was corrected: the fact and the laundry line may no longer hold.
+function factsOff(){ for(const f of S.fits) if(f.worn){ f.fact=null; f.wash=null; } }
+/* Month recap (v1.82.0): read from the log and the closet; each line shows only when it has something to say. No money. */
+const monthName=(y,m)=>new Date(y,m,1).toLocaleDateString(I18N.locale,{month:'long'});
+const monthKey=(y,m)=>y+'-'+String(m+1).padStart(2,'0');
+// 3 logged outfits or more, and the whole month loaded (only the latest 400 outfits are).
+function recapReady(y,m){ const k=monthKey(y,m), L=allLog(); if(L.filter(e=>e.date.startsWith(k)).length<3) return false;
+  return S.log.length<400||k>S.log.reduce((a,e)=>e.date<a?e.date:a,'9999').slice(0,7); }
+function recapOf(y,m){ const key=monthKey(y,m), log=allLog(), mine=log.filter(e=>e.date.startsWith(key)), n={};
+  for(const e of mine) for(const id of new Set(e.items||[])) n[id]=(n[id]||0)+1;
+  const items=allItems(), worn=Object.keys(n).map(byId).filter(Boolean).sort((a,b)=>n[b.id]-n[a.id]), made=i=>{ const c=typeof i.created==='number'?new Date(i.created).toISOString():String(i.created||''); return c.slice(0,7)<=key; };
+  const back=worn.filter(it=>{ const d=log.filter(e=>(e.items||[]).includes(it.id)).map(e=>e.date).sort(), k=d.findIndex(x=>x.startsWith(key)); return k>0&&daysSince(d[k-1],Date.parse(d[k]))>=60; });
+  // "of your N pieces": the active ones that were there that month, and any worn that month
+  const of=items.filter(i=>n[i.id]||(isActive(i)&&made(i))).length;
+  return {mine,n,worn,back,of,fixed:items.filter(i=>String(i.fixedOn||'').startsWith(key)),
+    gone:items.filter(i=>(i.status==='donated'&&String(i.donatedOn||'').startsWith(key))||(i.status==='recycled'&&String(i.recycledOn||'').startsWith(key)))}; }
+const recapMain=r=>r.worn.filter(i=>i.cat!=='socks'&&i.cat!=='underwear');
+function monthSeen(){ const p=prevMonth(); try{ localStorage.setItem('wearcycle.monthOff',monthKey(p.getFullYear(),p.getMonth())); }catch(e){} }
+let RC=null;
+function openRecap(y,m){ RC={y,m}; const p=prevMonth(); if(monthKey(y,m)===monthKey(p.getFullYear(),p.getMonth())) monthSeen();
+  const r=recapOf(y,m), main=recapMain(r), top=main[0], T=I18N.t, nm=i=>isEx(i)?I18N.tr(i.name):i.name;
+  const pic=it=>`<span class="rc-p">${smallPic(it)}</span>`, names=l=>l.length>4?T('{A} and {0} more',{A:l.slice(0,3).map(nm).join(', '),0:l.length-3}):l.map(nm).join(', ');
+  const line=(l,items,t)=>`<li class="rc-l"><span class="rc-ps" aria-hidden="true">${items.slice(0,2).map(pic).join('')}</span><span><b>${l}</b><span data-notr>${esc(t)}</span></span></li>`;
+  openSheet(`<div class="sheet-h"><h3 data-notr>${esc(T('Your {A}',{A:monthName(y,m)}))}</h3><span class="spacer"></span><button class="iconbtn" data-close aria-label="Close">${CLOSE_ICON}</button></div>
+   <p class="rc-big" data-notr><b>${r.worn.length}</b><span>${esc(T('of your {0} pieces worn, in {1} outfits',{0:r.of,1:r.mine.length}))}</span></p>
+   <div class="rc-wall" aria-hidden="true">${main.slice(0,12).map(pic).join('')}</div>
+   <ul class="rc-list">${top&&r.n[top.id]>1?line('Most worn piece',[top],T('{A}, {0} times',{A:nm(top),0:r.n[top.id]})):''}
+   ${r.back.length?line('Back in rotation',r.back,T('{A}, after 60 days or more',{A:names(r.back)})):''}
+   ${r.fixed.length?line('Repaired',r.fixed,names(r.fixed)):''}
+   ${r.gone.length?line('Passed on',r.gone,names(r.gone)):''}</ul>
+   <div class="row sheet-actions rc-act"><button class="btn primary" data-act="shareMonth">${SHARE_ICON}Share my month</button><button class="btn ghost" data-close>Close</button></div>`); setTimeout(hydrateCuts,0); }
+// The month as a 1080x1920 picture: light palette and fonts of the outfit picture; text starts under the top 14%.
+async function monthImage(y,m){ const {W,H,M}=SHARE, cv=document.createElement('canvas'); cv.width=W; cv.height=H; const g=cv.getContext('2d'), cw=W-2*M, T=I18N.t;
+  const r=recapOf(y,m), main=recapMain(r), top=main[0], title=T('My {A}',{A:monthName(y,m)}), num=String(r.worn.length);
+  try{ await Promise.race([Promise.all([document.fonts.load('800 120px "Big Shoulders Display"',title+num),document.fonts.load('600 40px Figtree')]),new Promise(z=>setTimeout(z,2000))]); }catch(e){}
+  g.fillStyle=SHARE.bg; g.fillRect(0,0,W,H); g.fillStyle=SHARE.ink; g.textBaseline='alphabetic';
+  let size=128; g.font=`800 ${size}px ${SHARE.disp}`; while(size>64&&g.measureText(title).width>cw){ size-=4; g.font=`800 ${size}px ${SHARE.disp}`; }
+  const ty=276+Math.ceil(g.measureText(title).actualBoundingBoxAscent); g.fillText(title,M,ty);
+  g.font=`800 300px ${SHARE.disp}`; const mn=g.measureText(num), ny=ty+64+Math.ceil(mn.actualBoundingBoxAscent); g.fillText(num,M-Math.max(0,-Math.floor(mn.actualBoundingBoxLeft)),ny);
+  g.font='600 40px '+SHARE.body; let yy=ny+72; const text=[T('of my {0} pieces worn, in {1} outfits',{0:r.of,1:r.mine.length})].concat(top&&r.n[top.id]>1?[T('Most worn: {A}',{A:isEx(top)?I18N.tr(top.name):top.name})]:[]);
+  text.forEach((t,k)=>shareLines(g,t,cw,2).forEach(l=>{ g.fillText(l,M,yy); yy+=52; }));
+  // 4 across; as many rows (up to 3) as there are pieces, no larger than the room above the logo
+  const gap=20, top0=yy+8, foot=1690, l=main.slice(0,12), rows=Math.max(1,Math.ceil(l.length/4)), sz=Math.min(Math.floor((cw-3*gap)/4),Math.floor((foot-40-top0-(rows-1)*gap)/rows)), pics=await Promise.all(l.map(it=>pieceImage(it,sz)));
+  l.forEach((it,k)=>{ const x=M+(k%4)*(sz+gap), y0=top0+Math.floor(k/4)*(sz+gap), p=pics[k]; shareCanvas(g,x,y0,sz,sz,24); if(p) p.fitted=!!it.box; shareDraw(g,p,x,y0,sz,sz,24); });
+  const logo=await loadImg('icons/logo-icon.svg'); if(logo) g.drawImage(logo,M,foot,72,72);
+  g.font=`800 56px ${SHARE.disp}`; g.fillStyle=SHARE.ink; g.fillText('WEARCYCLE',M+92,foot+56);
+  return new Promise(z=>cv.toBlob(z,'image/png')); }
+function shareMonth(){ if(RC) return sharePng(()=>monthImage(RC.y,RC.m),'wearcycle-month.png',I18N.t('My {A}',{A:monthName(RC.y,RC.m)})); }
 async function countWears(list,day,occ){
   const washed=[], jobs=[];
   for(const it of list){ const p={worn:(it.worn||0)+1,lastWorn:(it.lastWorn&&it.lastWorn>day)?it.lastWorn:day,wearsSinceCheck:(it.wearsSinceCheck||0)+1,wearsSinceWash:(it.wearsSinceWash||0)+1};
@@ -3049,7 +3128,7 @@ async function countWears(list,day,occ){
     if(laundryOn()&&we>0&&!it.dirty&&(p.wearsSinceWash>=we||(occ==='sport'&&!NOWASH.includes(it.cat)))){ p.dirty=true; p.dirtyOn=day; washed.push(it.name); }
     jobs.push(patchItem(it.id,p,true)); }
   await Promise.all(jobs);
-  if(washed.length) setTimeout(()=>toast('To the wash: '+washed.join(', ')+'. They return to suggestions when you mark them clean in Closet.',6500),900);
+  if(WEARING) WEARING.wash=washed; else if(washed.length) setTimeout(()=>toast('To the wash: '+washed.join(', ')+'. They return to suggestions when you mark them clean in Closet.',6500),900);
 }
 // Takes one wear off a piece that was logged but not worn (count, last worn, laundry if that wear sent it to the wash).
 async function uncountWear(it,day,quiet){
@@ -3070,8 +3149,13 @@ async function logWear(list,day,occ){
 }
 async function wear(i){
   const f=S.fits[i]; if(!f||f.worn) return;
-  const o=hydrate(f.ids); f.worn=true; renderOutfits();
-  if(await logWear(coreOf(o).concat(o.acc),todayISO(),S.occ)) toast('Logged as worn today'); else f.worn=false;
+  const o=hydrate(f.ids), l=coreOf(o).concat(o.acc); f.fact=pickFact(l,todayISO()); f.wash=null; f.worn=true; WEARING=f; renderOutfits();
+  const foc=()=>{ const b=document.querySelector('.fit.hero .worn-ok'); if(b&&(!document.activeElement||document.activeElement===document.body)) b.focus({preventScroll:true}); }; foc();
+  let ok=false; try{ ok=await logWear(l,todayISO(),S.occ); } finally { WEARING=null; }
+  if(!ok){ f.worn=false; f.fact=null; f.wash=null; renderOutfits(); return; }
+  foc(); // each redraw replaces the button
+  // said to screen readers only: the screen shows it in place of the toast
+  $('#toastRoot').innerHTML=`<span class="sr" data-notr>${esc(I18N.tr('You’re set for today'))}. ${f.fact?f.fact.h:''}</span>`;
 }
 /* Log any combination: starts from the outfit on screen, then pick or unpick pieces from the closet. */
 let LG=null;
@@ -3153,7 +3237,7 @@ async function saveLogEdit(){
   if(real&&!canWrite()){ toast('You are offline.'); return; }
   // v1.69.2: the sheet closes and the screen changes at once; if the server refuses, the log goes back as it was.
   // The pieces' counts are saved after the server accepts, side by side.
-  const day=e.date, occ=LG.occ, was={items:e.items,occ:e.occ}, log0=S.log, ex0=S.exLog, worn0=S.fits.map(f=>f.worn); closeSheet();
+  const day=e.date, occ=LG.occ, was={items:e.items,occ:e.occ}, log0=S.log, ex0=S.exLog, worn0=S.fits.map(f=>f.worn); if(day===todayISO()) factsOff(); closeSheet();
   if(items.length){ e.items=items; e.occ=occ; } else { S.log=S.log.filter(x=>x!==e); S.exLog=S.exLog.filter(x=>x!==e); for(const f of S.fits) if(f.worn&&day===todayISO()) f.worn=false; }
   S.fitKey=fitKeyNow(); renderAll(); toast('Saving…',0);
   if(real){ let q=items.length?sb.from('wears').update({items,occ}):sb.from('wears').delete(); q=e.id!=null?q.eq('id',e.id):q.eq('date',e.date).eq('occ',was.occ);
@@ -3172,6 +3256,7 @@ async function unlogPiece(id){
     let q=items.length?sb.from('wears').update({items}):sb.from('wears').delete(); q=e.id!=null?q.eq('id',e.id):q.eq('date',e.date).eq('occ',e.occ);
     const {error}=await q; if(error){ toast('Could not change the log: '+error.message,4500); return; } }
   if(items.length) e.items=items; else { S.log=S.log.filter(x=>x!==e); S.exLog=S.exLog.filter(x=>x!==e); }
+  factsOff();
   await uncountWear(it,todayISO());
   saveCache(); renderAll(); if(document.querySelector('#sheetRoot [data-punlog]')&&allLog().some(x=>x.date===todayISO())) openTodayLog(); else closeSheet(); toast(it.name+' removed from today\u2019s log.');
 }
@@ -3349,6 +3434,8 @@ document.addEventListener('click',async e=>{
     case 'cropAll': cropAll(); return;
     case 'logOther': openLog(); return;
     case 'logYesterday': openLog(true,yesterdayISO()); return;
+    case 'monthOff': monthSeen(); renderOutfits(); return;
+    case 'shareMonth': shareMonth(); return;
     case 'ydayOff': try{ localStorage.setItem('wearcycle.ydayOff',yesterdayISO()); }catch(e){} renderOutfits(); return;
     case 'palettes': openPalettes(); return;
     case 'palcustom': openPaletteCustom(); return;
@@ -3440,7 +3527,7 @@ document.addEventListener('click',async e=>{
   if((ds.repairmark||ds.homechores||ds.donate||ds.recycle)&&t.closest('.decide')) closeSheet();
   if(ds.repairmark){ if(await patchItem(ds.repairmark,{repair:true,repairOn:todayISO()})) toast('Marked as needing repair.'); return; }
   if(ds.homechores){ if(await patchItem(ds.homechores,{occ:['home','chores']})) toast('Now for home and chores.'); return; }
-  if(ds.fixed){ if(await patchItem(ds.fixed,{repair:undefined,repairNote:undefined,repairOn:undefined,repairOk:undefined})) toast('Fixed. Back in every outfit it suits.'); return; }
+  if(ds.fixed){ if(await patchItem(ds.fixed,{repair:undefined,repairNote:undefined,repairOn:undefined,repairOk:undefined,fixedOn:todayISO()})) toast('Fixed. Back in every outfit it suits.'); return; }
   if(ds.clean){ if(await patchItem(ds.clean,{dirty:false,wearsSinceWash:0,dirtyOn:undefined})){ if(!allItems().some(i=>i.dirty)) S.cat='all'; renderAll(); toast('Back in rotation.'); } return; }
   if(ds.cat){ S.cat=ds.cat==='laundry'&&S.cat==='laundry'?'all':ds.cat; renderCloset(); return; }
   if(ds.edit){ closeSheet(); openEditor(ds.edit); return; }
@@ -3454,6 +3541,7 @@ document.addEventListener('click',async e=>{
   if(ds.punlog){ unlogPiece(ds.punlog); return; }
   if(ds.pstep!==undefined){ const k=+ds.pi, sl=ds.slot, f=S.fits[k]; if(!f) return; const o=stepPiece(PV?PV.ids:f.ids,sl,+ds.pstep); if(!o) return;
     PV={i:k,slot:sl,ids:idsOf(o)}; openPiece(k,sl,true); const b=document.querySelector('#sheetRoot [data-pstep="'+ds.pstep+'"]'); if(b) b.focus(); return; }
+  if(ds.recap){ const [y,m]=ds.recap.split('-').map(Number); openRecap(y,m); return; }
   if(ds.puse!==undefined){ usePiece(+ds.puse); return; }
   if(ds.owncat){ S.cat=ds.owncat; renderCloset(); goTab('closet'); toast('Open a piece, then choose its occasions under More details.',6000); return; }
   if(ds.donate){ if(await patchItem(ds.donate,{status:'donated',donatedOn:todayISO()})) toast('Marked as donated'); return; }

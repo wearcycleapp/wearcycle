@@ -3,7 +3,7 @@ I18N.add("hi",{
 "Wearcycle privacy": "Wearcycle प्राइवेसी",
 "Privacy at Wearcycle": "Wearcycle में प्राइवेसी",
 "This translation was made with AI and is for convenience. If it differs from the English version, the English version applies.": "यह अनुवाद AI से किया गया है और सिर्फ़ सुविधा के लिए है। अगर यह अंग्रेज़ी संस्करण से अलग हो, तो अंग्रेज़ी संस्करण लागू होगा।",
-"Last updated November 22, 2026. Wearcycle is a personal wardrobe app. This notice explains what it collects, why, where it is stored, who processes it, and what you can do about it. It follows the ten principles of Canada's private-sector privacy law (PIPEDA).": "आख़िरी अपडेट: 22 नवंबर 2026। Wearcycle आपके कपड़ों के लिए एक निजी ऐप है। यह सूचना बताती है कि यह क्या जानकारी लेता है, क्यों, कहाँ रखता है, कौन उसे प्रोसेस करता है और आप क्या कर सकते हैं। यह कनाडा के निजी क्षेत्र के प्राइवेसी क़ानून (PIPEDA) के दस सिद्धांतों का पालन करती है।",
+"Last updated December 29, 2026. Wearcycle is a personal wardrobe app. This notice explains what it collects, why, where it is stored, who processes it, and what you can do about it. It follows the ten principles of Canada's private-sector privacy law (PIPEDA).": "आख़िरी अपडेट: 29 दिसंबर 2026। Wearcycle आपके कपड़ों के लिए एक निजी ऐप है। यह सूचना बताती है कि यह क्या जानकारी लेता है, क्यों, कहाँ रखता है, कौन उसे प्रोसेस करता है और आप क्या कर सकते हैं। यह कनाडा के निजी क्षेत्र के प्राइवेसी क़ानून (PIPEDA) के दस सिद्धांतों का पालन करती है।",
 "Who is responsible": "कौन ज़िम्मेदार है",
 "The Wearcycle owner is accountable for your information. Questions, requests and complaints:": "आपकी जानकारी के लिए Wearcycle का मालिक ज़िम्मेदार है। सवाल, अनुरोध और शिकायतें:",
 ". You will get an answer within 30 days.": "। आपको 30 दिनों के अंदर जवाब मिलेगा।",
@@ -12,7 +12,7 @@ I18N.add("hi",{
 "Why": "क्यों",
 "Email address and password (stored hashed, never readable)": "ईमेल पता और पासवर्ड (हैश करके रखा जाता है, कभी पढ़ा नहीं जा सकता)",
 "To sign you in and send sign-in emails (confirmation, password reset).": "आपको साइन इन कराने और साइन-इन ईमेल (पुष्टि, पासवर्ड रीसेट) भेजने के लिए।",
-"Photos of your clothes, cut-outs, and the details you or Claude fill in (name, category, colours, condition, notes, price paid if you add it)": "आपके कपड़ों की फ़ोटो, कट-आउट, और वे जानकारियाँ जो आप या Claude भरते हैं (नाम, कैटेगरी, रंग, हालत, नोट्स, चुकाई गई क़ीमत अगर आप जोड़ें)",
+"Photos of your clothes, cut-outs, and the details you or Claude fill in (name, category, colours, condition, repairs, notes, price paid if you add it)": "आपके कपड़ों की फ़ोटो, कट-आउट, और वे जानकारियाँ जो आप या Claude भरते हैं (नाम, कैटेगरी, रंग, हालत, मरम्मत, नोट्स, चुकाई गई क़ीमत अगर आप जोड़ें)",
 "To show your closet and build outfits from it.": "आपकी अलमारी दिखाने और उससे आउटफ़िट बनाने के लिए।",
 "Outfit log (what you wore and when, and the outfit you plan for the next day) and your settings (style, shopping department, dress code, reminders, holidays, language, the colors you keep as suiting you; never the selfie used to find them)": "आउटफ़िट लॉग (आपने क्या और कब पहना, और अगले दिन के लिए तय किया आउटफ़िट) और आपकी सेटिंग्स (स्टाइल, खरीदारी विभाग, ड्रेस कोड, रिमाइंडर, त्योहार, भाषा, आप पर जँचने वाले रंग; उन्हें खोजने में ली गई सेल्फ़ी कभी नहीं)",
 "To rotate outfits, spot unworn pieces and remind you about care and laundry.": "आउटफ़िट बदलते रहने, बिना पहने कपड़े पहचानने और देखभाल व धुलाई की याद दिलाने के लिए।",
@@ -162,5 +162,8 @@ I18N.add("hi",{
 "Care: \"Not getting picked\" is now \"Rediscover\" and leaves out clothes you wore in the last 30 days.": "देखभाल: \"जो चुने नहीं जा रहे\" अब \"फिर से आज़माएँ\" है और पिछले 30 दिनों में पहने गए कपड़े इसमें नहीं आते।",
 "Around holidays, the buttons keep Wearcycle's coral. The greeting and the small icon on the logo stay.": "त्योहारों के आसपास बटन Wearcycle के कोरल रंग में ही रहते हैं। अभिवादन और लोगो पर छोटा आइकन बने रहते हैं।",
 "When an occasion does not have enough clothes, the first button now takes you to clothes you own; shopping comes second.": "जब किसी मौके के लिए काफ़ी कपड़े न हों, तो पहला बटन अब आपको अपने कपड़ों तक ले जाता है; खरीदारी बाद में आती है।",
-"Care: clothes you added in the last 30 days no longer appear in \"Rediscover\".": "देखभाल: पिछले 30 दिनों में जोड़े गए कपड़े अब \"फिर से आज़माएँ\" में नहीं दिखते।"
+"Care: clothes you added in the last 30 days no longer appear in \"Rediscover\".": "देखभाल: पिछले 30 दिनों में जोड़े गए कपड़े अब \"फिर से आज़माएँ\" में नहीं दिखते।",
+"After \"Wear this\", the app tells you that you are set for today, with one fact from your own log: a piece back after a long time, a first pairing, or what a wear now costs. Laundry is one quiet line instead of a message over the screen.": "\"यह पहनें\" के बाद ऐप बताता है कि आज के लिए आप तैयार हैं, और आपके अपने रिकॉर्ड से एक बात दिखाता है: लंबे समय बाद लौटा पीस, पहली जोड़ी, या अब हर बार पहनने की लागत। धुलाई अब स्क्रीन पर संदेश की जगह एक शांत लाइन है।",
+"Your month: see how many of your pieces you wore, what came back into use, and what you repaired or passed on. Open it from the diary, or from the Outfits screen in the first week of a month, and share it as a picture.": "आपका महीना: देखें कि आपने कितने पीस पहने, कौन से फिर इस्तेमाल में आए, और क्या ठीक कराया, दान या रीसायकल किया। इसे डायरी से, या महीने के पहले हफ़्ते में आउटफ़िट स्क्रीन से खोलें, और तस्वीर के रूप में शेयर करें।",
+"When you mark a repair as fixed, the date is kept so your month can show it.": "जब आप किसी मरम्मत को पूरा बताते हैं, तो तारीख़ रखी जाती है ताकि आपका महीना उसे दिखा सके।"
 });

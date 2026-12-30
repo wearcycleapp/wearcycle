@@ -3,7 +3,7 @@ I18N.add("ja",{
 "Wearcycle privacy": "Wearcycleのプライバシー",
 "Privacy at Wearcycle": "Wearcycleのプライバシー",
 "This translation was made with AI and is for convenience. If it differs from the English version, the English version applies.": "この翻訳はAIで作成した参考訳です。英語版と異なる場合は英語版が優先されます。",
-"Last updated November 22, 2026. Wearcycle is a personal wardrobe app. This notice explains what it collects, why, where it is stored, who processes it, and what you can do about it. It follows the ten principles of Canada's private-sector privacy law (PIPEDA).": "最終更新日：2026年11月22日。Wearcycleは自分の服を管理する個人向けアプリです。この通知では、何を収集するか、その理由、保存場所、処理する事業者、そしてあなたができることを説明します。カナダの民間部門プライバシー法（PIPEDA）の10原則に従っています。",
+"Last updated December 29, 2026. Wearcycle is a personal wardrobe app. This notice explains what it collects, why, where it is stored, who processes it, and what you can do about it. It follows the ten principles of Canada's private-sector privacy law (PIPEDA).": "最終更新日：2026年12月29日。Wearcycleは自分の服を管理する個人向けアプリです。この通知では、何を収集するか、その理由、保存場所、処理する事業者、そしてあなたができることを説明します。カナダの民間部門プライバシー法（PIPEDA）の10原則に従っています。",
 "Who is responsible": "責任者",
 "The Wearcycle owner is accountable for your information. Questions, requests and complaints:": "Wearcycleの所有者があなたの情報に責任を負います。質問・依頼・苦情の連絡先：",
 ". You will get an answer within 30 days.": "。30日以内に回答します。",
@@ -12,7 +12,7 @@ I18N.add("ja",{
 "Why": "理由",
 "Email address and password (stored hashed, never readable)": "メールアドレスとパスワード（ハッシュ化して保存し、読み取ることはできません）",
 "To sign you in and send sign-in emails (confirmation, password reset).": "サインインと、サインイン用メール（確認、パスワードの再設定）の送信のため。",
-"Photos of your clothes, cut-outs, and the details you or Claude fill in (name, category, colours, condition, notes, price paid if you add it)": "服の写真、切り抜き、あなたまたはClaudeが入力した詳細（名前、カテゴリ、色、状態、メモ、追加した場合は購入価格）",
+"Photos of your clothes, cut-outs, and the details you or Claude fill in (name, category, colours, condition, repairs, notes, price paid if you add it)": "服の写真、切り抜き、あなたまたはClaudeが入力した詳細（名前、カテゴリ、色、状態、修理、メモ、追加した場合は購入価格）",
 "To show your closet and build outfits from it.": "クローゼットを表示し、コーデを組むため。",
 "Outfit log (what you wore and when, and the outfit you plan for the next day) and your settings (style, shopping department, dress code, reminders, holidays, language, the colors you keep as suiting you; never the selfie used to find them)": "コーデの記録（いつ何を着たか、翌日のために決めたコーデ）と設定（スタイル、買い物の売り場、服装規定、リマインダー、祝日、言語、似合う色。似合う色を探すためのセルフィーは保存しません）",
 "To rotate outfits, spot unworn pieces and remind you about care and laundry.": "コーデを入れ替え、着ていない服を見つけ、手入れや洗濯をお知らせするため。",
@@ -162,5 +162,8 @@ I18N.add("ja",{
 "Care: \"Not getting picked\" is now \"Rediscover\" and leaves out clothes you wore in the last 30 days.": "ケア：「選ばれないアイテム」は「もう一度着てみる」になり、過去30日間に着た服は表示されなくなりました。",
 "Around holidays, the buttons keep Wearcycle's coral. The greeting and the small icon on the logo stay.": "祝日・行事の前後も、ボタンはWearcycleのコーラル色のままになりました。あいさつとロゴの小さなアイコンは残ります。",
 "When an occasion does not have enough clothes, the first button now takes you to clothes you own; shopping comes second.": "シーンに合う服が足りないとき、最初のボタンで手持ちの服に移動するようになりました。買い物はその次です。",
-"Care: clothes you added in the last 30 days no longer appear in \"Rediscover\".": "ケア：過去30日間に追加した服は「もう一度着てみる」に表示されなくなりました。"
+"Care: clothes you added in the last 30 days no longer appear in \"Rediscover\".": "ケア：過去30日間に追加した服は「もう一度着てみる」に表示されなくなりました。",
+"After \"Wear this\", the app tells you that you are set for today, with one fact from your own log: a piece back after a long time, a first pairing, or what a wear now costs. Laundry is one quiet line instead of a message over the screen.": "「これを着る」のあと、今日の服が決まったことと、自分の記録からひとつの事実（久しぶりの服、初めての組み合わせ、1回あたりの費用など）を表示します。洗濯は画面上のメッセージではなく、控えめな1行になりました。",
+"Your month: see how many of your pieces you wore, what came back into use, and what you repaired or passed on. Open it from the diary, or from the Outfits screen in the first week of a month, and share it as a picture.": "1か月のまとめ：着たアイテムの数、久しぶりに着た服、直した服や手放した服を確認できます。日記から、または月の最初の1週間はコーデ画面から開けて、画像として共有できます。",
+"When you mark a repair as fixed, the date is kept so your month can show it.": "修理済みにすると日付が保存され、1か月のまとめに表示されます。"
 });

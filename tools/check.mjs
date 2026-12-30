@@ -515,7 +515,7 @@ async function actions(browser, base, state) {
   try {
     await page.goto(base + '/index.html'); await waitApp(page); await goTab(page, 'outfits');
     await act('Wear this', async () => { const n = await ev(() => allLog().length); await page.click('.fit.hero [data-wear]'); await page.waitForSelector('.fit.hero .worn-ok', { timeout: 8000 }); return n; },
-      async n => { const m = await ev(() => allLog().length); return { ok: m === n + 1, detail: 'wears ' + n + ' to ' + m }; }, /POST wears/);
+      async n => { const m = await ev(() => allLog().length); const t = await ev(() => { const h = document.querySelector('.fit.hero .fit-h.set'); return h ? h.innerText.replace(/\s+/g, ' ') : ''; }); return { ok: m === n + 1 && !!t, detail: 'wears ' + n + ' to ' + m + ', ' + t }; }, /POST wears/);
     await act('What I wore: log two pieces', async () => { const n = await ev(() => allLog().length); await ev(() => openLog()); await page.waitForSelector('#sheetRoot [data-lgit]');
       const ids = await ev(() => [...document.querySelectorAll('#sheetRoot [data-lgit]')].slice(0, 2).map(b => b.dataset.lgit)); for (const id of ids) await page.click(`#sheetRoot [data-lgit="${id}"]`);
       await page.click('#sheetRoot [data-lgsave]'); await closed(); return n; },
@@ -539,7 +539,7 @@ async function actions(browser, base, state) {
       async () => { const i = await piece(delId); return { ok: !i, detail: delId + (i ? ' still there' : ' removed') }; }, /DELETE items/);
     await goTab(page, 'care');
     const fixId = await ev(() => { const b = document.querySelector('#careBody [data-fixed]'); return b && b.dataset.fixed; });
-    await act('Care: repair Fixed', async () => { await page.click(`#careBody [data-fixed="${fixId}"]`); }, async () => { const i = await piece(fixId); return { ok: !!i && !i.repair, detail: fixId + ' repair ' + (i && i.repair) }; });
+    await act('Care: repair Fixed', async () => { await page.click(`#careBody [data-fixed="${fixId}"]`); }, async () => { const i = await piece(fixId); return { ok: !!i && !i.repair && /^\d{4}-\d\d-\d\d$/.test(i.fixedOn || ''), detail: fixId + ' repair ' + (i && i.repair) + ', fixedOn ' + (i && i.fixedOn) }; });
     const recId = await ev(() => { const b = document.querySelector('#careBody [data-recycle]'); return b && b.dataset.recycle; });
     await act('Care: Mark recycled', async () => { await page.click(`#careBody [data-recycle="${recId}"]`); }, async () => { const i = await piece(recId); return { ok: !!i && i.status === 'recycled', detail: recId + ' ' + (i && i.status) }; });
     await act('Restore a recycled piece', async () => { const sel = '[data-restore="' + recId + '"]'; const b = await page.$(sel); if (!b) throw new Error('no Restore button on Care'); await b.click(); },
@@ -765,7 +765,7 @@ async function capturedView(page, cap, { where, lang, texts, inSheet, rest, runA
 const SHEET_VIEWS = [
   ['language', 'outfits', 'openLangs()'], ['reminders', 'outfits', 'openReminders()'], ['adjust', 'outfits', 'openAdjust()'],
   ['style-today', 'outfits', 'openStyleMenu()', '!!document.querySelector(".stylebtn")?.checkVisibility()'],
-  ['diary', 'outfits', 'DI=null,openDiary()'], ['weather', 'outfits', 'openWxSheet()'], ['what-i-wore', 'outfits', 'openLog()'],
+  ['diary', 'outfits', 'DI=null,openDiary()'], ['month-recap', 'outfits', 'openRecap(2026,9)'], ['weather', 'outfits', 'openWxSheet()'], ['what-i-wore', 'outfits', 'openLog()'],
   ['add-clothes', 'closet', 'openAddMenu()'], ['new-item', 'closet', 'openEditor()'], ['stats', 'closet', 'openStats()'],
   ['duplicates', 'closet', '(S.dups=[{a:byId("fx-01"),b:byId("fx-02"),h:2,c:3}],openDups())'],
   ['what-is-this', 'closet', 'QD.it=null,openQuick(["fx-03"])'],
