@@ -1,6 +1,6 @@
 /* Wearcycle app: UI, camera, Supabase storage and Claude calls. Pure scoring rules live in logic.js. */
 'use strict';
-const APP_VERSION='1.82.0';
+const APP_VERSION='1.83.0';
 const {PALETTES,paletteOf,CATS,CAT,ACCESSORY,GARMENT,OCCASIONS,OCC,COND,FORM,COLORS,colorName,DAY,
   daysSince,notPicked,isActive,primary,effectiveOccasions,eligible,coreOf,scoreOutfit,makeRng,suggest,swapCandidates,careFlags,gaps,versatility,
   warmthOf,rainReady,wxFeel,wxWet,needsLayer,needsBase,layeredOver,SEASONS,seasonPlan,seasonChecklist,seasonRotation,HOLIDAYS,upcomingHolidays,STYLES,STYLE_IDS,setDept,styleDesc,pieceStyles,learnStyles,essentials,canOpen,canUnder,needsBelt,beltPool,washEvery,NOWASH,repairOk,REPAIR_OCC,DRESS_CODES,setDressCode,workOk,formalOk,midLayer,coatOk}=WardrobeLogic;
@@ -90,28 +90,40 @@ function keepFits(){ if(!S.fits||!S.fitKey||S.pin||S.fitKey!==fitKeyNow()) retur
 function refit(){ const job=++REFIT, c=!S.pin&&FITS_SEEN.get(seenKey());
   if(c){ S.fits=c.fits; S.missing=c.missing; S.fitKey=fitKeyNow(); S.sel=0; renderOutfits(); return; }
   S.fitKey=''; const box=$('#fits'); if(!box||!box.getClientRects().length){ renderOutfits(); return; }
-  document.querySelectorAll('#occChips .occ').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.occ===S.occ&&!S.theme))); renderStyleChips(); const sh=$('#styleHint'); if(sh) sh.hidden=true; /* its note describes the outfits being replaced */
+  document.querySelectorAll('#occChips .occ').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.occ===S.occ&&!S.theme))); renderStyleChips(); renderCtx(); const sh=$('#styleHint'); if(sh) sh.hidden=true; /* its note describes the outfits being replaced */
   box.setAttribute('aria-busy','true'); box.classList.add('busy'); if(!box.querySelector('.fitsbusy')) box.insertAdjacentHTML('afterbegin','<p class="fitsbusy" role="status">Finding outfits…</p>');
   requestAnimationFrame(()=>setTimeout(()=>{ if(job!==REFIT) return; box.removeAttribute('aria-busy'); box.classList.remove('busy'); renderOutfits(); },0)); }
+function styleCur(){ const keys=STYLE_OCC.includes(S.occ)?dayStyles():[]; return keys.length>1&&(S.styleToday==='rotate'||keys.includes(S.styleToday))?S.styleToday:''; }
+// The style choices live in the More sheet (v1.83.0). This keeps them in S.styleOpts, writes the note under the occasions,
+// and, on wide screens, shows the chosen style after the occasion tabs (phones: in the day line, renderCtx).
 function renderStyleChips(){
-  const box=$('#styleChips'); if(!box) return; const hint=$('#styleHint'), sel=$('#styleSel');
+  const hint=$('#styleHint'), now=$('#styleNow'); if(!now) return;
   const keys=STYLE_OCC.includes(S.occ)?dayStyles():[];
-  if(keys.length<2){ box.hidden=true; box.innerHTML=''; if(sel) sel.innerHTML=''; if(hint) hint.hidden=true; return; }
-  const cur=S.styleToday==='rotate'||keys.includes(S.styleToday)?S.styleToday:'';
+  if(keys.length<2){ S.styleOpts=null; now.innerHTML=''; if(hint) hint.hidden=true; return; }
+  const cur=styleCur();
   if(hint){ const r=cur==='rotate'?rotateStyle():(STYLES[cur]?cur:null);
     const top=S.fits&&S.fits[0]; const short=r&&STYLES[r]&&top&&top.style!==r;
     const msg=(cur==='rotate'&&r?'Rotating styles: today is '+styleName(r)+'.':'')+(short?(cur==='rotate'?' ':'')+'Not enough '+STYLES[r].label+' pieces for a full outfit, so these are the closest.':'');
     hint.hidden=!msg; hint.textContent=msg; }
   const all=[['','All my styles'],['rotate','Rotate']].concat(keys.map(k=>STYLES[k]?[k,STYLES[k].label]:[k,styleName(k),1]));
-  if(dirB()){ if(sel) sel.innerHTML=''; box.hidden=false;
-    box.innerHTML=`<span class="rowlab">Style</span>`+all.map(([k,l,notr])=>`<button class="stab" data-stoday="${esc(k)}" aria-pressed="${cur===k}" ${notr?'data-notr':''}>${esc(l)}</button>`).join('')+`<button class="stab inspotab" data-act="inspo">+ From a photo</button>`; }
-  else { box.hidden=true; box.innerHTML=''; const c=all.find(x=>x[0]===cur)||all[0];
-    if(sel) sel.innerHTML=`<button class="stylebtn" data-act="styleMenu" aria-haspopup="dialog"><span class="k">Style</span><span class="v"${c[2]?' data-notr':''}>${esc(c[1])}</span>${CHEV_D}</button>`; }
+  const c=cur&&all.find(x=>x[0]===cur);
+  now.innerHTML=c&&dirB()?`<button class="stylenow" data-act="adjust" aria-haspopup="dialog"><span>Style</span> <b${c[2]?' data-notr':''}>${esc(c[1])}</b></button>`:'';
   S.styleOpts={all,cur,msg:hint&&!hint.hidden?hint.textContent:''};
 }
-// Direction A: the style menu opens a sheet with the same choices as B's style tabs.
-function openStyleMenu(){ const o=S.styleOpts; if(!o) return;
-  openSheet(sheetHead('Style today')+`<div class="chips" role="group" aria-label="Style" style="flex-wrap:wrap">${o.all.map(([k,l,notr])=>`<button class="chip" data-stoday="${esc(k)}" aria-pressed="${o.cur===k}" ${notr?'data-notr':''}>${esc(l)}</button>`).join('')}</div>${o.msg?`<p class="hint">${esc(o.msg)}</p>`:''}<button class="btn" data-act="inspo" style="margin-top:12px">Inspiration from a photo</button>`); }
+/* Phones (v1.83.0, UX plan phase 3, owner approved 2026-12-30): one button says what the outfits are for: the occasion
+   (or the holiday), then the day, the weather and a chosen style. It opens "What are you dressing for?" with Today or
+   Tomorrow, the six occasions and the weather. The app already opens on the occasion of the day (defaultOcc), so most
+   mornings nobody taps it. The button element stays in the page (only its text changes), so focus returns to it. */
+function wxText(d){ return tdeg(d.tempMin).replace(/[CF]$/,'')+'–'+tdeg(d.tempMax)+(d.snow?' · snow':d.rain?' · rain':''); }
+function weekday(k){ const d=new Date(); if(k) d.setDate(d.getDate()+k); return d.toLocaleDateString(I18N.locale,{weekday:'long'}); }
+function renderCtx(){ const b=$('#ctxBtn'); if(!b) return; if(dirB()){ b.innerHTML=''; return; }
+  const th=themeNow(), d=wxOn()&&wxDay(), st=styleCur();
+  b.innerHTML=`<span class="co"><span>${th?th.label:OCC[S.occ].label}</span>${CHEV_D}</span><span class="cs">${S.when?`<span>Tomorrow</span>`:''}<span data-notr>${esc(dayName())}</span>${d?`<span class="cw">${WX_ICON}<span>${wxText(d)}</span></span>`:''}${st?`<span${STYLES[st]||st==='rotate'?'':' data-notr'}>${esc(st==='rotate'?'Rotate':styleName(st))}</span>`:''}</span>`; }
+function openCtx(){ const on=wxOn(), W=on?[WXC.data,WXC.tom]:[], d=on&&wxDay();
+  openSheet(`<div class="ctxsheet">${sheetHead('What are you dressing for?')}
+    <div class="field"><span class="lab">Day</span><div class="daypick" role="group" aria-label="Day">${['Today','Tomorrow'].map((l,k)=>`<button type="button" data-when="${k}" aria-pressed="${(S.when||0)===k}"><b>${l}</b><span class="d"><span data-notr>${esc(weekday(k))}</span>${W[k]?`<span>${wxText(W[k])}</span>`:''}</span></button>`).join('')}</div></div>
+    <div class="field"><span class="lab">Occasion</span><div class="occpick" role="group" aria-label="Occasion">${OCCASIONS.map(o=>`<button type="button" data-occ="${o.id}" aria-pressed="${S.occ===o.id&&!S.theme}">${o.label}</button>`).join('')}</div></div>
+    <div class="mlist"><button type="button" data-wx="edit">${WX_ICON}<span class="t">Weather</span><span class="v">${d?`${tdeg(d.tempMin).replace(/[CF]$/,'')}–${tdeg(d.tempMax)}, <span>${esc(d.sky)}</span>`:on?'…':'Off'}</span>${CHEV_R}</button></div></div>`); }
 function styleKey(){ const t=styleTarget(S.occ); return t?(t.ids.join(',')+'/'+t.looks.map(l=>l.id).join(',')+'/'+t.weight):'-'; }
 function canWrite(){ return S.online && !!sb; }
 function cacheKey(){ return 'wardrobe.cache.'+UID; }
@@ -821,6 +833,7 @@ function whatsNewBanner(){ if(S.demo) return ''; let seen=null; try{ seen=localS
   if(!seen&&!allItems().length){ if(S.loaded) try{ localStorage.setItem('wearcycle.seenVersion',APP_VERSION); }catch(e){} return ''; }
   return `<div class="banner wnbanner"><div style="flex:1"><b>Wearcycle was updated.</b> <a href="${pageUrl('whats-new.html')}" target="_blank" rel="noopener" data-wn>See what's new</a></div><button class="btn sm ghost" data-act="wnDismiss" aria-label="Dismiss">✕</button></div>`; }
 function renderStatus(){
+  ['#langBtn','#railLang'].forEach(q=>{ const e=$(q); if(e) e.hidden=!S.demo; }); // with an account, Language is in Settings (v1.83.0)
   document.querySelectorAll('#langBtn .ln,#railLang .ln').forEach(e=>{ e.textContent=langName(I18N.lang); });
   const st=$('#status'); let b='';
   if(!S.online){ st.textContent='Offline'; st.className='status warn'; b='<div class="banner"><div><b>You are offline.</b> Showing the last saved copy. Changes and automatic features need a connection.</div></div>'; }
@@ -925,7 +938,8 @@ function ideasKey(){ return [S.occ,S.theme||'',S.styleToday||'',S.when||'',S.pin
 function newIdeas(){ const k=ideasKey(); if(!S.ideas||S.ideas.key!==k) S.ideas={key:k,seen:new Set()};
   for(const f of S.fits||[]) for(const id of idsList(f.ids)) S.ideas.seen.add(id);
   S.seed=(Date.now()%100000)+1; S.ideas.seed=S.seed; S.ideas.cycled=false; S.fitKey=''; renderOutfits();
-  toast(S.ideas.cycled?'You have seen every option for this occasion. Starting over.':'Different pieces from the last ideas, ranked best first.'); }
+  toast(S.ideas.cycled?'You have seen every option for this occasion. Starting over.':'Different pieces from the last ideas, ranked best first.');
+  const t=$('#toastRoot .toast'); if(t) t.classList.add('hi'); } // phones: under the header, clear of the row the next tap goes to (v1.83.0)
 function regenerate(){
   const pin=S.pin&&byId(S.pin); if(S.pin&&!pin) S.pin=null;
   const rot=!!S.seed&&S.ideas&&S.ideas.seed===S.seed&&S.ideas.key===ideasKey();
@@ -962,14 +976,15 @@ function match(f){ const lv=Math.max(1,MATCH.find(x=>f.score>=x[0])[2]-(f.reason
 function bars(n){ return `<span class="bars" aria-hidden="true">${[1,2,3,4,5].map(k=>`<i class="${k<=n?'on':''}"></i>`).join('')}</span>`; }
 const WX_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4 4 0 1 1 .8-7.9A5.5 5.5 0 0 1 18.5 12 3 3 0 0 1 18 18H7Z"/></svg>';
 function renderWx(){
-  const box=$('#wx'); const w=wxSet();
+  const add=$('#wxAdd'), A=!dirB(); add.innerHTML=''; // phones: the forecast is in the day button; only the offer to turn it on needs its own
+  const box=A?add:$('#wx'); const w=wxSet(); if(A&&wxOn()) return;
   if(!wxOn()){ box.innerHTML=w.dismissed?'':`<button class="wxpill add" data-wx="edit">${WX_ICON}<span>Weather</span></button>`; return; }
   const d=wxDay();
   if(!d){ box.innerHTML=`<button class="wxpill" data-wx="edit">${WX_ICON}<span>${WXC.busy?'…':'Weather'}</span></button>`; return; }
   const wet=d.snow?' · snow':d.rain?' · rain':'';
   box.innerHTML=`<button class="wxpill" data-wx="edit" aria-label="Weather: ${tdeg(d.tempMin)} to ${tdeg(d.tempMax)}, ${esc(d.sky)}. Change">${WX_ICON}<span>${tdeg(d.tempMin).replace(/[CF]$/,'')}–${tdeg(d.tempMax)}${wet}</span></button>`;
 }
-function dayName(){ const d=new Date(); if(S.when) d.setDate(d.getDate()+1); return d.toLocaleDateString(I18N.locale,{weekday:'long'}); }
+function dayName(){ return weekday(S.when?1:0); }
 function helloWord(){ const h=new Date().getHours(); return h<12?'Good morning':h<18?'Good afternoon':'Good evening'; }
 function adviceText(){
   const w=wxForScore(), d=wxDay(); if(!w||!d) return '';
@@ -1030,13 +1045,13 @@ LS.del('wearcycle.view'); // the choice stored before v1.53 is cleared once (own
 const pad2=n=>String(n).padStart(2,'0');
 const reduceMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 function renderOutfits(){
-  renderWx(); const g=$('#greet'); if(g) g.textContent=dayName(); const hl=$('#hello'); if(hl) hl.textContent=S.when?'':helloWord();
+  renderWx(); renderCtx(); const g=$('#greet'); if(g) g.textContent=dayName(); const hl=$('#hello'); if(hl) hl.textContent=S.when?'':helloWord();
   const ws=$('#whenSel'); if(ws) ws.innerHTML=['Today','Tomorrow'].map((l,k)=>`<button type="button" data-when="${k}" aria-pressed="${(S.when||0)===k}">${l}</button>`).join('');
   const hol=holidaysSoon(14); if(S.theme&&!themeNow()) S.theme=undefined;
   // Holidays are chosen from the reminders line (Reminders sheet), not from the occasions: as tabs they wrapped the
   // tab row with a mouse in Japanese and Tagalog and pushed Wear this out of a 1366x630 window (v1.53.1).
   const B=dirB(), inDay=!MQ_AUP.matches;
-  $('#occChips').innerHTML=OCCASIONS.map(o=>`<button class="occ" data-occ="${o.id}" aria-pressed="${S.occ===o.id&&!S.theme}">${o.label}</button>`).join('');
+  $('#occChips').innerHTML=!B?'':OCCASIONS.map(o=>`<button class="occ" data-occ="${o.id}" aria-pressed="${S.occ===o.id&&!S.theme}">${o.label}</button>`).join('');
   const th=$('#themeHint'); if(th){ const h=B&&S.theme&&hol.concat(holidaysSoon(30)).find(x=>x.id===S.theme); th.hidden=!h; th.textContent=h?h.label+': '+whenLabel(h.inDays).toLowerCase()+'. '+h.tip:''; }
   const box=$('#fits'), slot=$('#remSlot'), rem=remLine();
   if(slot) slot.innerHTML=inDay?rem:'';
@@ -1063,6 +1078,7 @@ function renderOutfits(){
   // once more on the next frame: in other languages the text is translated after this render (i18n.js) and can wrap
   cancelAnimationFrame(fitRaf); fitRaf=requestAnimationFrame(()=>{ fitLooks(); fitKit(); });
   setTimeout(hydratePhotos,0);
+  if(S.refocus){ const e=$(S.refocus); S.refocus=null; if(e&&document.activeElement===document.body) e.focus({preventScroll:true}); }
 }
 /* The day's notes on one line (v1.53.1): holidays in the next two weeks (the chosen one as an ink pill) and the
    laundry question. Upright phones: above the outfit. From 700px wide (B, and A on a phone turned sideways): in the
@@ -1094,35 +1110,41 @@ function openReminders(){
    so Wear this stays in the first screen. Without such notes nothing changes. */
 function fitKit(){
   const hero=document.querySelector('#fits .fit.hero.kitv'); if(!hero||!hero.getClientRects().length) return;
-  fitOptNav(hero);
   hero.style.removeProperty('--kmax'); hero.style.removeProperty('--fmax');
   const cta=hero.querySelector('.ctarow'); if(!cta||!MQ_AUP.matches) return;
   const nav=document.querySelector('nav.tabs'), nr=nav&&nav.getClientRects().length?nav.getBoundingClientRect():null;
   const limit=(nr&&nr.top>innerHeight/2?nr.top:innerHeight)-8;
-  const wl=hero.querySelector('.washline'), over=Math.ceil((wl||cta).getBoundingClientRect().bottom+window.scrollY-limit); if(over<=0) return;
-  const pic=hero.querySelector('.kit .kpic'), fl=hero.querySelector('.herokit .flatlay');
-  if(pic) hero.style.setProperty('--kmax',Math.max(100,Math.floor(pic.getBoundingClientRect().height-over))+'px');
-  else if(fl) hero.style.setProperty('--fmax',Math.max(200,Math.floor(fl.getBoundingClientRect().height-over))+'px');
+  const wl=hero.querySelector('.washline'), row=hero.querySelector('.actrow'), bot=e=>Math.ceil(e.getBoundingClientRect().bottom+window.scrollY-limit);
+  const over=bot(wl||cta), over2=row?bot(row):0; if(over<=0&&over2<=0) return;
+  const pic=hero.querySelector('.kit .kpic'), fl=hero.querySelector('.herokit .flatlay'), box=pic||fl; if(!box) return;
+  // Wear this (and the laundry line) first, down to 100px; ‹ 1 of 4 ›, New ideas and More too, as long as the pictures keep 150px
+  const h=box.getBoundingClientRect().height, a=pic?100:200, b=pic?150:260;
+  hero.style.setProperty(pic?'--kmax':'--fmax',Math.floor(Math.min(h,Math.max(a,h-Math.max(0,over)),Math.max(b,h-Math.max(0,over2))))+'px');
 }
 const CHEV_L='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>';
 const CHEV_R='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
 const SWAP_ICON='<span class="swap" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 9h13l-4-4M20 15H7l4 4"/></svg></span>';
-const ADJ_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>';
+const PENCIL_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13 7 4 4"/></svg>';
+const DOTS_ICON='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>';
+const NEW_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14.3 4L20 15M20 20v-5h-5"/></svg>';
 const UNDO_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>';
 const SHARE_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
 const CHEV_D='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
-// Header of the selected outfit: rank (the #1 pick in coral), title, style, match label; Adjust on the right.
+// Header of the selected outfit on one line: title, style, match label (v1.83.0; the rank tile and Adjust are gone from it).
 const CHECK_BIG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
-function fitHead(f,i,count){ const m=match(f);
+function fitHead(f,i){ const m=match(f);
   if(f.worn&&!S.when) return `<header class="fit-h set"><span class="setok">${CHECK_BIG}</span><span class="rk-l"><b class="setT">You’re set for today</b>${f.fact?`<span class="fact" data-notr>${f.fact.h}</span>`:''}</span></header>`;
   const title=f.edited?'Your version':i===0?(f.planned?'Planned last night':S.when?'Tomorrow’s pick':'Today’s pick'):'Option '+f.rank;
-  return `<header class="fit-h"><span class="rank ${i===0&&!f.edited?'top':''}" aria-hidden="true">${pad2(f.rank)}</span><span class="rk-l"><b>${title}${f.style&&STYLES[f.style]?`<em class="stylepill">${STYLES[f.style].label}</em>`:''}</b><span>${m.label}${bars(m.bars)}${count?`<em class="ofn">${i+1} of ${S.fits.length}</em>`:''}</span></span>
-    <button class="iconbtn" data-act="adjust" aria-label="Adjust: outer layer, view and palette">${ADJ_ICON}</button></header>`; }
+  return `<header class="fit-h slim"><b>${title}</b>${f.style&&STYLES[f.style]?`<em class="stylepill">${STYLES[f.style].label}</em>`:''}<span class="mt">${m.label}${bars(m.bars)}</span></header>`; }
 function tapBar(f,i){ if(f.worn&&!S.when) return f.wash&&f.wash.length?`<p class="washline">${WASH_ICON}<span data-notr>${esc(I18N.t('To the wash after today: {A}',{A:f.wash.join(', ')}))}</span></p>`:'';
   return f.edited&&f.orig?`<div class="editbar"><span>You changed this outfit.</span><button class="btn sm" data-revert="${i}">${UNDO_ICON}Back to suggestion</button></div>`
-  :`<p class="taphint">${SWAP_ICON}<span>${S.fits.length>1&&!dirB()?'Swipe the pictures for other outfits. Tap a piece to see it or swap it.':'Tap a piece to see it or swap it'}</span></p>`; }
-function ctaRow(f,i){ return `<div class="ctarow">${S.when?(planHas(f)?'<button class="worn-ok linkish" data-act="unplan">✓ Planned for tomorrow · Undo</button>':`<button class="btn cta grow" data-plan="${i}">Plan for tomorrow</button>`):f.worn?'<button class="worn-ok linkish" data-act="todaylog">Wearing today · Edit</button>':`<button class="btn cta grow" data-wear="${i}">Wear this</button>`}
-  <button class="btn iconb" data-act="share" aria-label="Share this outfit">${SHARE_ICON}</button></div>`; }
+  :`<p class="taphint">${SWAP_ICON}<span>Tap a piece to see it or swap it</span></p>`; }
+function ctaRow(f,i){ return `<div class="ctarow">${S.when?(planHas(f)?'<button class="worn-ok linkish" data-act="unplan">✓ Planned for tomorrow · Undo</button>':`<button class="btn cta grow" data-plan="${i}">Plan for tomorrow</button>`):f.worn?'<button class="worn-ok linkish" data-act="todaylog">Wearing today · Edit</button>':`<button class="btn cta grow" data-wear="${i}">Wear this</button>`}</div>`; }
+/* Under Wear this (v1.83.0): ‹ 1 of 4 › steps through the outfits (off at each end; a swipe does the same), New ideas, and
+   More (three dots): share, log something else, style, outer layer, view and palette. */
+function actRow(i){ const n=S.fits.length;
+  return `<div class="actrow">${n>1?`<div class="stepper"><button type="button" data-step-opt="-1" aria-label="Previous option"${i?'':' disabled'}>${CHEV_L}</button><span class="cnt">${i+1} of ${n}</span><button type="button" data-step-opt="1" aria-label="Next option"${i<n-1?'':' disabled'}>${CHEV_R}</button></div>`:''}<button type="button" class="btn" id="shuffleBtn">${NEW_ICON}<span>New ideas</span></button><button type="button" class="btn dotsbtn" data-act="adjust" aria-label="More" aria-haspopup="dialog">${DOTS_ICON}</button></div>`; }
+function focusStep(d){ const b=document.querySelector(`#fits [data-step-opt="${d}"]:not(:disabled)`)||document.querySelector('#fits [data-step-opt]:not(:disabled)'); if(b) b.focus({preventScroll:true}); }
 function addRow(f,i,o){
   const canAddUnder=o.top&&!o.under&&layeredOver(o.top)&&swapCandidates(o,'under',allItems(),S.occ,ctx()).length;
   const canAddBelt=!f.worn&&o.bottom&&!(o.acc||[]).some(a=>a.cat==='belt')&&beltOpts(o).length>0;
@@ -1133,36 +1155,19 @@ function reasonsOf(f,o){ const hw=WardrobeLogic.harmony(coreOf(o).map(primary).f
 const whyLi=r=>`<li class="${r.neg?'neg':''}">${esc(r.t)}</li>`;
 const notesPill=n=>n?` <span class="warnn">${n} note${n>1?'s':''}</span>`:'';
 function rankNote(){ return `<p class="hint">Ranked by color harmony, dress level, how long pieces have rested${wxForScore()?(S.when?', tomorrow’s weather':', today’s weather'):''}${S.settings.palette&&S.settings.palette!=='any'?' and your palette':''}. Tap any piece to swap it.</p>`; }
+// Two reasons in view (a note, if there is one, comes first), the others and the ranking rule folded.
+function whyTwo(f,o){ const rs=reasonsOf(f,o), two=rs.filter(r=>r.neg).concat(rs.filter(r=>!r.neg)).slice(0,2), rest=rs.filter(r=>!two.includes(r));
+  return `${two.length?`<ul class="why why1">${two.map(whyLi).join('')}</ul>`:''}
+      <details class="whybox"><summary>${rest.length?(rest.length===1?'1 more reason':rest.length+' more reasons'):'Why this outfit?'}${notesPill(rest.filter(r=>r.neg).length)}${CHEV_D}</summary>${rest.length?`<ul class="why">${rest.map(whyLi).join('')}</ul>`:''}${rankNote()}</details>`; }
 // Direction A: the selected outfit as a kit (or the flat-lay board when chosen in Adjust), Wear this right under it,
-// then the tap hint (or Back to suggestion), the first reason (a note first, if there is one) and "N more reasons".
-function heroCard(f,i){
-  const o=hydrate(f.ids), rs=reasonsOf(f,o), first=rs.find(r=>r.neg)||rs[0], rest=rs.filter(r=>r!==first);
-  const many=S.fits.length>1;
-  return `<article class="fit hero kitv">${fitHead(f,i,many)}
-    <div class="herokit" data-swipe="1">${viewNow()==='board'?flatlay(o,i,true)+(many?`<div class="kitsm">${optNav()}</div>`:''):kitHtml(o,i,many?optNav():'')}</div>
-    <div class="herometa">${ctaRow(f,i)}${tapBar(f,i)}${addRow(f,i,o)}
-      ${first?`<ul class="why why1">${whyLi(first)}</ul>`:''}
-      <details class="whybox"><summary>${rest.length?(rest.length===1?'1 more reason':rest.length+' more reasons'):'Why this outfit?'}${notesPill(rest.filter(r=>r.neg).length)}${CHEV_D}</summary>${rest.length?`<ul class="why">${rest.map(whyLi).join('')}</ul>`:''}${rankNote()}</details>
-      ${paletteStrip(o)}${cutNote(o)}
-      <button class="linkbtn" data-act="logOther">Wore something else? Log it</button></div></article>${monthNote()}${ydayNote()}`;
+// then ‹ 1 of 4 ›, New ideas and More, the tap hint (or Back to suggestion), two reasons and "N more reasons".
+function heroCard(f,i){ const o=hydrate(f.ids), done=f.worn&&!S.when;
+  return `<article class="fit hero kitv">${fitHead(f,i)}
+    <div class="herokit" data-swipe="1">${viewNow()==='board'?flatlay(o,i,true):kitHtml(o,i)}</div>
+    <div class="herometa">${ctaRow(f,i)}${done?tapBar(f,i):''}${actRow(i)}${done?'':tapBar(f,i)}${addRow(f,i,o)}
+      ${whyTwo(f,o)}
+      ${paletteStrip(o)}${cutNote(o)}</div></article>${monthNote()}${ydayNote()}`;
 }
-/* Phones (v1.79.0, owner 2026-12-20: "there are no instructions or arrows to click, so any user won't know what to do
-   to see the other outfits"): ‹ and › at the sides of the main pictures (or the board) step through the options, as a
-   swipe does; "2 of 4" sits by the match label. v1.80.3 (owner 2026-12-21: "The arrows are over the recommended clothes.
-   Choose a different place for them"): moved under Wear this; v1.80.4 (owner 2026-12-21: "Could they be at the end so
-   that clothes are lining up like they always did and the arrows use the empty space at the bottom right?"): the
-   last cell pair of the small pieces' grid, after the shoes and accessories, so every picture keeps its place. */
-// With one free cell at the end of the small pieces' row, the arrows stack in it; with two or more they sit side by side
-// in the last two. With none (the row is full) they go beside Wear this instead of taking a row of their own, which
-// pushed Wear this below the first screen on 360x800 phones with a banner (full check, v1.80.4 on preview).
-function fitOptNav(hero){ const nav=hero.querySelector('.optnav'), g=hero.querySelector('.herokit .kitsm'); if(!nav||!g) return;
-  const cta=hero.querySelector('.ctarow');
-  if(nav.parentElement!==g){ g.appendChild(nav); nav.classList.remove('inrow'); }
-  const cols=getComputedStyle(g).gridTemplateColumns.split(' ').filter(Boolean).length, n=g.children.length-1;
-  const free=n?(n%cols?cols-n%cols:0):cols; nav.classList.toggle('stack',free===1);
-  if(!free&&cta){ cta.insertBefore(nav,cta.lastElementChild); nav.classList.add('inrow'); if(!g.children.length) g.hidden=true; }
-  else g.hidden=false; }
-function optNav(){ return `<div class="optnav"><button type="button" class="kitnav prev" data-step-opt="-1" aria-label="Previous option">${CHEV_L}</button><button type="button" class="kitnav next" data-step-opt="1" aria-label="Next option">${CHEV_R}</button></div>`; }
 /* Yesterday not logged (v1.78.0, owner 2026-12-05: "I forgot to log it and for today it is recommending several clothes
    that I wore yesterday"). Under today's pick, while the person logs outfits (one in the last 14 days) and nothing is
    logged for yesterday; ✕ hides it until the next day. It opens What I wore on Yesterday with nothing selected. */
@@ -1178,7 +1183,7 @@ function ydayNote(){ if(S.when||(S.fits[S.sel]&&S.fits[S.sel].worn)) return ''; 
 // Direction A: the other options as an index, one row each: number, small pictures, piece names and match.
 function optionIndex(){
   const n=S.fits.length;
-  return `<section class="alts" aria-labelledby="altsH"><div class="alts-h"><h3 id="altsH">${n>1?'More options':'Only one outfit fits'}</h3><button class="btn sm" id="shuffleBtn">New ideas</button></div>
+  return `<section class="alts" aria-labelledby="altsH"><div class="alts-h"><h3 id="altsH">${n>1?'More options':'Only one outfit fits'}</h3></div>
     ${n>1?`<ol class="optlist">${S.fits.map((f,i)=>i===S.sel?'':optRow(f,i)).join('')}</ol>`:`<p class="hint">Add or tag more pieces for ${esc(OCC[S.occ].label.toLowerCase())} to get more options.</p>`}</section>`;
 }
 function optRow(f,i){ const o=hydrate(f.ids), m=match(f), names=coreOf(o).map(x=>x.name).join(', ');
@@ -1188,43 +1193,43 @@ function optRow(f,i){ const o=hydrate(f.ids), m=match(f), names=coreOf(o).map(x=
     <span class="otx" aria-hidden="true"><b data-notr>${esc(names)}</b><span>${m.label}${bars(m.bars)}</span></span></button></li>`; }
 // Direction B: the looks as pages. Below 1100px one look per page, the full width of the column, in a row (.lb-track)
 // that follows the finger and turns at most one page per swipe (pagerDrag, v1.53.4: the browser's own scroll snap
-// let a mid-size swipe on the owner's tablet run on to the last look); the arrows, the dots, the arrow keys and a
+// let a mid-size swipe on the owner's tablet run on to the last look); the arrows, the arrow keys and a
 // touchpad's sideways swipe turn it too. The page turned to becomes the selected one (pagerPick). Pages other
-// than the selected one are inert, so Tab and screen readers see one outfit. From 1100px every look side by side, the
-// selected one first and largest. Only the selected look has pieces to tap and "Wear this" there.
-function lookbook(){
-  const n=S.fits.length, sel=S.sel, spread=MQ_W.matches;
-  if(!spread) return pagerBook();
-  const order=[sel].concat(S.fits.map((f,k)=>k).filter(k=>k!==sel));
-  const one=n<2?`<p class="hint lbone"><b>Only one outfit fits</b> Add or tag more pieces for ${esc(OCC[S.occ].label.toLowerCase())} to get more options.</p>`:'';
-  return `<section class="lb spread n${n}" aria-label="Outfits"><div class="lb-view">${order.map(k=>k===sel?lookCur(S.fits[k],k):lookAlt(S.fits[k],k)).join('')}</div>
-    <div class="lbnav">${one}<button class="btn sm" id="shuffleBtn">New ideas</button></div></section>`;
+// than the selected one are inert, so Tab and screen readers see one outfit. From 1100px: splitBook.
+function lookbook(){ return MQ_W.matches?splitBook():pagerBook(); }
+const oneNote=()=>`<p class="hint lbone"><b>Only one outfit fits</b> Add or tag more pieces for ${esc(OCC[S.occ].label.toLowerCase())} to get more options.</p>`;
+const stage=(f,o,i)=>`<div class="stage">${viewNow()==='board'?flatlay(o,i,true):kitHtml(o,i)}</div>`;
+// From 1100px (v1.83.0): the selected outfit on the left, as large as the window allows; Wear this, the reasons and the
+// other outfits in a column on the right, where three small boards used to leave the space under them empty.
+function splitBook(){
+  const i=S.sel, f=S.fits[i], n=S.fits.length, o=hydrate(f.ids), done=f.worn&&!S.when;
+  return `<section class="lb split" aria-label="Outfits"><article class="look cur fit hero" data-k="${i}">${stage(f,o,i)}
+    <div class="panelr">${fitHead(f,i)}${ctaRow(f,i)}${done?tapBar(f,i):''}${actRow(i)}${done?'':tapBar(f,i)}${addRow(f,i,o)}<div class="why2">${whyTwo(f,o)}</div>
+    ${n>1?`<div class="alts3"><h3>More options</h3><div class="a3">${S.fits.map((x,k)=>k===i?'':lookAlt(x,k)).join('')}</div></div>`:oneNote()}</div></article></section>`;
 }
 function pagerBook(){
   const n=S.fits.length, sel=S.sel;
-  const nav=n>1?`<div class="pgr"><button class="pg" data-step-opt="-1" aria-label="Previous option">${CHEV_L}</button>${S.fits.map((x,k)=>`<button class="dot" data-sel="${k}" aria-label="Option ${k+1}" aria-current="${k===sel}"></button>`).join('')}<span class="pcount">${sel+1} of ${n}</span><button class="pg" data-step-opt="1" aria-label="Next option">${CHEV_R}</button></div>`:'';
-  const one=n<2?`<p class="hint lbone"><b>Only one outfit fits</b> Add or tag more pieces for ${esc(OCC[S.occ].label.toLowerCase())} to get more options.</p>`:'';
   return `<section class="lb pager n${n}" aria-label="Outfits"><div class="lb-view"><div class="lb-track" style="--k:${sel}">${S.fits.map((f,k)=>lookCur(f,k,k===sel)).join('')}</div></div>
-    <div class="lbnav">${nav}${one}<button class="btn sm" id="shuffleBtn">New ideas</button></div></section>`;
+    <div class="lbnav">${actRow(sel)}${n<2?oneNote():''}</div></section>`;
 }
 // Move the row to page k: --k picks the page (a share of the row's width, so a resize needs nothing); while a finger
 // drags it, an inline transform in pixels holds it instead (one element restyled per move, not a custom property that
 // every page would recompute: review-animations). glide: slide there (only without reduced motion, styles.css).
 const pagerTrack=()=>document.querySelector('#fits .lb.pager .lb-track');
 function pagerSet(k,glide){ const tr=pagerTrack(); if(!tr) return; tr.classList.toggle('glide',!!glide); tr.style.setProperty('--k',k); tr.style.transform=''; }
-// The page the pager settled on becomes the selected outfit: the pages, the dots and Why this outfit follow, without
+// The page the pager settled on becomes the selected outfit: the pages, the count and Why this outfit follow, without
 // redrawing the pages (a redraw would interrupt the swipe and reload pictures).
 function pagerPick(k){ const lb=document.querySelector('#fits .lb.pager'); if(!lb||!S.fits[k]) return;
   S.sel=k; if(k) guard();
   lb.querySelectorAll('.lb-track>.look').forEach(p=>{ const on=+p.dataset.k===k; p.classList.toggle('cur',on); p.classList.toggle('fit',on); p.classList.toggle('hero',on); p.inert=!on; });
   pagerMark(k);
-  const ws=document.querySelector('#fits .whysec'); if(ws) ws.outerHTML=whySection();
+  const ws=document.querySelector('#fits .whysec'); if(ws) ws.outerHTML=whySection(); sideNav();
   setTimeout(hydratePhotos,0); }
-// The dots and "2 of 4" follow the page the finger is about to turn to; the rest waits for the release.
-function pagerMark(k){ const lb=document.querySelector('#fits .lb.pager'); if(!lb) return;
-  lb.querySelectorAll('.pgr .dot').forEach(d=>{ const on=String(+d.dataset.sel===k); if(d.getAttribute('aria-current')!==on) d.setAttribute('aria-current',on); });
-  const pc=lb.querySelector('.pcount'), t=(k+1)+' of '+S.fits.length; if(pc&&pc.dataset.k!==String(k)){ pc.dataset.k=k; pc.textContent=t; } }
-// Arrows, dots and arrow keys in the pager: select the page and slide to it on a tap or click, at once from the
+// "2 of 4" and the arrows follow the page the finger is about to turn to; the rest waits for the release.
+function pagerMark(k){ const nav=document.querySelector('#fits .lb.pager .lbnav .stepper'); if(!nav) return; const n=S.fits.length;
+  nav.querySelector('[data-step-opt="-1"]').disabled=k<=0; nav.querySelector('[data-step-opt="1"]').disabled=k>=n-1;
+  const pc=nav.querySelector('.cnt'); if(pc.dataset.k!==String(k)){ pc.dataset.k=k; pc.textContent=(k+1)+' of '+n; } }
+// Arrows and arrow keys in the pager: select the page and slide to it on a tap or click, at once from the
 // keyboard (review-animations: keyboard-initiated actions get no animation) or when motion is reduced.
 function pagerGo(k,kb){ const tr=pagerTrack(); if(!tr||!dirB()||MQ_W.matches) return false;
   const n=S.fits.length; k=(k+n)%n; if(!S.fits[k]) return false;
@@ -1257,49 +1262,53 @@ function pagerWheel(e){ if(Math.abs(e.deltaX)<=Math.abs(e.deltaY)) return; e.pre
   const W=pagerWheel; if(e.timeStamp-(W.t||0)>250){ W.acc=0; W.done=false; } W.t=e.timeStamp; if(W.done) return; W.acc+=e.deltaX;
   if(Math.abs(W.acc)>40){ W.done=true; const k=Math.max(0,Math.min(S.fits.length-1,S.sel+(W.acc>0?1:-1))); if(k!==S.sel){ pagerPick(k); pagerSet(k,!reduceMotion()); } } }
 function lookCur(f,i,cur=true){ const o=hydrate(f.ids);
-  return `<article class="look${cur?' cur fit hero':''}" data-k="${i}"${cur?'':' inert'}>${fitHead(f,i)}<div class="stage">${viewNow()==='board'?flatlay(o,i,true):kitHtml(o,i)}</div>${ctaRow(f,i)}${tapBar(f,i)}${addRow(f,i,o)}</article>`; }
+  return `<article class="look${cur?' cur fit hero':''}" data-k="${i}"${cur?'':' inert'}>${fitHead(f,i)}${stage(f,o,i)}${ctaRow(f,i)}${f.worn||f.edited?tapBar(f,i):''}</article>`; }
 function lookAlt(f,i){ const o=hydrate(f.ids), m=match(f);
   const cells=flOrder(flCells(o)).map(c=>`<span class="fl ${c.small?'small':''}" style="left:${c.x}%;top:${c.y}%;width:${c.w}%;height:${c.h}%">${flVisual(c.it)}</span>`).join('');
-  return `<button class="look alt" data-sel="${i}" aria-label="Option ${f.rank}, ${m.label}: ${esc(coreOf(o).map(x=>x.name).join(', '))}"><span class="fit-h" aria-hidden="true"><span class="rank ${i===0&&!f.edited?'top':''}">${pad2(f.rank)}</span><span class="rk-l"><b>${m.label}</b><span>${bars(m.bars)}</span></span></span><span class="flatlay">${cells}</span></button>`; }
-// Direction B: every reason for the selected look, with the palette, the weather advice and the cut-out note beside.
-function whySection(){ const f=S.fits[S.sel]; if(!f) return ''; const o=hydrate(f.ids), rs=reasonsOf(f,o);
-  return `<section class="whysec" aria-labelledby="whyH"><h3 id="whyH">Why this outfit?${notesPill(rs.filter(r=>r.neg).length)}</h3>
-    <div class="whycols"><div class="whymain">${rs.length?`<ul class="why">${rs.map(whyLi).join('')}</ul>`:''}${rankNote()}</div><div class="whyside">${paletteStrip(o)}${cutNote(o)}</div></div>
-    <button class="linkbtn" data-act="logOther">Wore something else? Log it</button></section>${monthNote()}${ydayNote()}`; }
+  return `<button class="look alt" data-sel="${i}" aria-label="Option ${f.rank}, ${m.label}: ${esc(coreOf(o).map(x=>x.name).join(', '))}"><span class="flatlay">${cells}</span><span class="altm" aria-hidden="true"><b>${m.label}</b>${bars(m.bars)}</span></button>`; }
+// Direction B, under the outfit: on the pager the tap hint and the reasons, which follow the page turned to; on both, the
+// palette with the weather advice, the cut-out note, and the month and yesterday lines (inside the section, so turning a
+// page replaces them instead of adding a second copy).
+function whySection(){ const f=S.fits[S.sel]; if(!f) return ''; const o=hydrate(f.ids), W=MQ_W.matches;
+  return `<section class="whysec${W?' line':''}">${W?'':`${f.worn||f.edited?'':tapBar(f,S.sel)}${addRow(f,S.sel,o)}<div class="why2">${whyTwo(f,o)}</div>`}
+    <div class="whycols"><div>${paletteStrip(o)}</div><div>${cutNote(o)}</div></div>${monthNote()}${ydayNote()}</section>`; }
 // Direction B: the selected board is square and sized so "Wear this" stays in the first screen (SCREENS.md: every
 // iPad and Windows size, 1366x630 included), never more than its share of the row, and never under 240px.
 function fitLooks(){
   const lb=document.querySelector('#fits .lb'); if(!lb||!lb.isConnected||!lb.clientWidth) return; // hidden (another tab): goTab sizes it on return
   const cur=lb.querySelector('.look.cur'), stage=cur&&cur.querySelector('.stage'), cta=cur&&cur.querySelector('.ctarow'); if(!stage||!cta) return;
-  const n=S.fits.length, W=lb.clientWidth, G=16, spread=lb.classList.contains('spread'), pager=lb.classList.contains('pager');
-  // The pager keeps its arrows and dots in the first screen too: they are the only sign that more outfits follow.
+  const n=S.fits.length, W=lb.clientWidth, pager=lb.classList.contains('pager');
+  if(!pager){ const top=stage.getBoundingClientRect().top+window.scrollY; // split: as tall as the window allows, up to 56% of the row
+    lb.style.setProperty('--cur',Math.floor(Math.max(240,Math.min(W*.56,window.innerHeight-top-24)))+'px'); return; }
+  // The pager keeps its arrows in the first screen too: they are the only sign that more outfits follow.
   // side: Wear this and the rest beside the board instead of under it (the board fills the height, not the width).
-  const nav=pager&&n>1?lb.querySelector('.lbnav'):null;
-  const fit=(byW,side)=>{ let size=byW;
+  const nav=n>1?lb.querySelector('.lbnav'):null;
+  const fit=(byW,side)=>{ const low=side?cta:nav||cta; let size=byW;
     for(let k=0;k<3;k++){
       lb.style.setProperty('--cur',Math.floor(size)+'px');
-      const s=stage.getBoundingClientRect(), c=(nav||cta).getBoundingClientRect();
+      const s=stage.getBoundingClientRect(), c=low.getBoundingClientRect();
       const avail=window.innerHeight-(s.top+window.scrollY)-Math.max(0,c.bottom-s.bottom)-16;
       size=Math.max(Math.min(byW,240),Math.min(byW,s.width*avail/Math.max(1,s.height)));
     }
     lb.style.setProperty('--cur',Math.floor(size)+'px'); return size; };
-  if(pager) lb.classList.remove('side');
-  let size=fit(spread?(W-G*(n-1))*1.6/(1.6+n-1):W,false);
+  lb.classList.remove('side');
+  const size=fit(W,false);
   // a page wider than its board by a 300px column (short windows, Windows): put that column beside the board
-  if(pager&&W-size>=324){ lb.classList.add('side'); size=fit(W-324,true); }
-  if(spread&&n>1) lb.style.setProperty('--alt',Math.floor(Math.min(size/1.25,(W-size-G*(n-1))/(n-1)))+'px');
+  if(W-size>=324){ lb.classList.add('side'); fit(W-324,true); sideNav(); }
 }
+// In that column the row of ‹ 1 of 4 ›, New ideas and More (outside the pages, so it stays while they slide) goes under Wear this.
+function sideNav(){ const lb=document.querySelector('#fits .lb.pager.side'), cur=lb&&lb.querySelector('.look.cur'), last=cur&&cur.lastElementChild; if(last) lb.style.setProperty('--navy',Math.round(last.getBoundingClientRect().bottom-lb.getBoundingClientRect().top+12)+'px'); }
 let fitRaf=0; window.addEventListener('resize',()=>{ cancelAnimationFrame(fitRaf); fitRaf=requestAnimationFrame(()=>{ fitLooks(); fitKit(); }); });
 if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>{ fitLooks(); fitKit(); });
 // The kit (direction A): the main garments as 4:5 pictures with category and name, then shoes, belt and
 // accessories in one row with their names. A dress alone brings the shoes up to the main row.
-function kitHtml(o,i,nav){
+function kitHtml(o,i){
   const main=[o.coat&&['coat',o.coat],o.outer&&['outer',o.outer],o.onepiece?['onepiece',o.onepiece]:o.top&&['top',o.top],o.under&&['under',o.under],!o.onepiece&&o.bottom&&['bottom',o.bottom]].filter(Boolean);
   const small=(o.shoes?[['shoes',o.shoes]]:[]).concat(o.acc.map((a,k)=>['acc'+k,a]));
   if(main.length<2&&small.length&&small[0][0]==='shoes') main.push(small.shift());
   const kind=(slot,it)=>slot==='coat'?'Coat':slot==='outer'?'Layer':slot==='under'?'Underneath':(slot==='top'&&o.under&&canOpen(o.top))?'Top, worn open':CAT[it.cat].label;
   const piece=(slot,it,big)=>`<button class="kt${big?'':' sm'}" data-swap="${i}" data-slot="${slot}" aria-label="${esc(CAT[it.cat].label)}: ${esc(it.name)}. Tap to see it"><span class="kpic">${kitPic(it,big)}</span><span class="kn" aria-hidden="true">${big?`<span class="k">${esc(kind(slot,it))}</span>`:''}<span class="nm" data-notr>${esc(it.name)}</span></span></button>`;
-  return `<div class="kit n${main.length}" data-swipe="1">${main.map(([s,it])=>piece(s,it,1)).join('')}</div>${small.length||nav?`<div class="kitsm">${small.map(([s,it])=>piece(s,it,0)).join('')}${nav||''}</div>`:''}`;
+  return `<div class="kit n${main.length}" data-swipe="1">${main.map(([s,it])=>piece(s,it,1)).join('')}</div>${small.length?`<div class="kitsm">${small.map(([s,it])=>piece(s,it,0)).join('')}</div>`:''}`;
 }
 // Pictures: the cut-out (on the cream canvas) wherever a piece has one, large or small (owner, 2026-10-27: one look
 // for the whole outfit); without one, the full photo where a piece is drawn large (hydratePhotos measures and
@@ -1358,9 +1367,12 @@ function paletteStrip(o){
 }
 function palNow(){ return paletteOf(S.settings.palette||'any',S.settings.paletteCustom); }
 function palDesc(p){ return (S.settings.palette==='custom'&&p.colors)?p.colors.map(colorName).join(', '):p.desc; }
+// More (v1.83.0; it was Adjust): the outfit's other actions, the style of the day, the outer layer, the view and the palette.
 function openAdjust(){
-  const auto=needsLayer(wxForScore()), pal=palNow();
-  openSheet(sheetHead('Adjust')+`
+  const auto=needsLayer(wxForScore()), pal=palNow(), so=S.styleOpts;
+  openSheet(sheetHead('More')+`
+   <div class="mlist"><button type="button" data-act="share">${SHARE_ICON}<span class="t">Share this outfit</span>${CHEV_R}</button><button type="button" data-act="logOther">${PENCIL_ICON}<span class="t">Wore something else? Log it</span>${CHEV_R}</button></div>
+   ${so?`<div class="field"><span class="lab">Style</span><div class="chips" role="group" aria-label="Style" style="flex-wrap:wrap">${so.all.map(([k,l,notr])=>`<button class="chip" data-stoday="${esc(k)}" aria-pressed="${so.cur===k}" ${notr?'data-notr':''}>${esc(l)}</button>`).join('')}<button class="chip" data-act="inspo">+ From a photo</button></div>${so.msg?`<p class="hint">${esc(so.msg)}</p>`:''}</div>`:''}
    <div class="field"><span class="lab">Outer layer</span><div class="chips">${[['auto','Auto'+(wxForScore()?(auto?' (on today)':' (off today)'):'')],['on','Always add'],['off','None']].map(([k,l])=>`<button class="chip" data-layer="${k}" aria-pressed="${S.layerMode===k}">${l}</button>`).join('')}</div>
      <p class="hint">Auto adds a jacket or coat when it is below 15° or wet.</p></div>
    <div class="field"><span class="lab">Show outfits as</span><div class="chips"><button class="chip" data-view="board" aria-pressed="${viewNow()==='board'}">Flat-lay</button><button class="chip" data-view="pieces" aria-pressed="${viewNow()!=='board'}">Pieces</button></div></div>
@@ -1992,6 +2004,7 @@ async function askIdeas(){
 let SHEET_FROM=null;
 function closeSheet(){ const open=!!$('#sheetRoot').innerHTML; $('#sheetRoot').innerHTML=''; document.body.style.overflow=''; ED=null; CK=null; LG=null; DI=null; SU=null; /* the selfie goes with the sheet */
   const app=$('#appRoot'); if(app) app.inert=false;
+  if(open&&SHEET_FROM&&!SHEET_FROM.isConnected&&SHEET_FROM.dataset.act==='adjust') SHEET_FROM=$('#fits [data-act="adjust"]'); // redrawn while the More sheet was open
   if(open&&SHEET_FROM&&SHEET_FROM.isConnected&&!SHEET_FROM.closest('[inert]')) try{ SHEET_FROM.focus({preventScroll:true}); }catch(e){}
   SHEET_FROM=null; }
 function focusKey(el){ if(!el||el===document.body||!el.closest('#sheetRoot .sheet')) return null; if(el.id) return '#'+CSS.escape(el.id);
@@ -3373,7 +3386,7 @@ document.addEventListener('click',async e=>{
   if(ds.holTog){ const off=holidaysOff(), k=ds.holTog; S.settings.holidaysOff=off.includes(k)?off.filter(x=>x!==k):off.concat([k]); saveCache(); queueSettingsSave(); S.fitKey=''; renderAll(); const b_=document.querySelector(`[data-hol-tog="${k}"]`); if(b_) b_.setAttribute('aria-pressed',String(!S.settings.holidaysOff.includes(k))); return; }
   if(ds.pinsee){ pinSee(ds.pinsee); return; }
   if(ds.unpin!==undefined){ S.pin=null; S.fitKey=''; renderOutfits(); return; }
-  if(ds.occ){ keepFits(); S.theme=undefined; S.occ=ds.occ; S.seed=0; if(!S.when) LS.set('wearcycle.occ',{day:todayISO(),occ:S.occ}); refit(); return; }
+  if(ds.occ){ if(t.closest('#sheetRoot')) closeSheet(); keepFits(); S.theme=undefined; S.occ=ds.occ; S.seed=0; if(!S.when) LS.set('wearcycle.occ',{day:todayISO(),occ:S.occ}); refit(); return; }
   if(t.id==='shuffleBtn'){ newIdeas(); return; }
   if(DI&&$('#sheetRoot').innerHTML){
     if(ds.dday){ DI.day=ds.dday; drawDiary(); return; }
@@ -3387,16 +3400,15 @@ document.addEventListener('click',async e=>{
   if(ds.pal){ S.settings.palette=ds.pal; saveCache(); queueSettingsSave(); S.fitKey=''; closeSheet(); renderOutfits(); toast(ds.pal==='any'?'No palette preference.':'Ranking now favors '+PALETTES[ds.pal].label.toLowerCase()+'.'); return; }
   if(ds.view){ S.viewSet=ds.view; LS.set('wearcycle.outfitView',ds.view); renderOutfits(); if($('#sheetRoot').innerHTML) openAdjust(); return; }
   if(ds.layer){ S.layerMode=ds.layer; renderOutfits(); if($('#sheetRoot').innerHTML) openAdjust(); return; }
-  if(ds.sel!==undefined&&t.classList.contains('dot')&&pagerGo(+ds.sel,e.detail===0)) return;
-  if(ds.sel!==undefined){ const kb=e.detail===0, dot=t.classList.contains('dot'); S.sel=+ds.sel; if(S.sel) guard(); renderOutfits();
+  if(ds.sel!==undefined){ const kb=e.detail===0; S.sel=+ds.sel; if(S.sel) guard(); renderOutfits();
     if(!dirB()) document.querySelector('.fit.hero')?.scrollIntoView({behavior:reduceMotion()?'auto':'smooth',block:'start'});
-    if(kb) document.querySelector(dot?'.dot[data-sel="'+ds.sel+'"]':'.fit.hero [data-swap]')?.focus({preventScroll:dirB()}); return; }
+    if(kb) document.querySelector('.fit.hero [data-swap]')?.focus({preventScroll:dirB()}); return; }
   if(ds.addunder!==undefined){ const f=S.fits[+ds.addunder]; if(!f) return; const o=hydrate(f.ids); const c=swapCandidates(o,'under',allItems(),S.occ,ctx()); if(!c.length) return;
     o.under=c[0]; S.fits[+ds.addunder]=editedFit(f,o); renderOutfits(); return; }
   if(ds.addbelt!==undefined){ const k=+ds.addbelt, f=S.fits[k]; if(!f) return; const o=hydrate(f.ids); const c=beltOpts(o); if(!c.length) return;
     o.acc=(o.acc||[]).concat([c[0]]); S.fits[k]=editedFit(f,o); renderOutfits(); toast('Added '+c[0].name+'. Tap it to choose another belt.'); return; }
-  if(ds.stepOpt&&pagerGo(S.sel+(+ds.stepOpt),e.detail===0)) return;
-  if(ds.stepOpt){ S.sel=(S.sel+(+ds.stepOpt)+S.fits.length)%S.fits.length; if(S.sel) guard(); renderOutfits(); if(e.detail===0) document.querySelector('[data-step-opt="'+ds.stepOpt+'"]')?.focus({preventScroll:true}); return; }
+  if(ds.stepOpt&&pagerGo(S.sel+(+ds.stepOpt),e.detail===0)){ if(t.disabled) focusStep(ds.stepOpt); return; }
+  if(ds.stepOpt){ S.sel=(S.sel+(+ds.stepOpt)+S.fits.length)%S.fits.length; if(S.sel) guard(); renderOutfits(); if(e.detail===0) focusStep(ds.stepOpt); return; }
   if(ds.wx){ wxAction(ds.wx); return; }
   if(t.id==='addBtn'){ if(S.busy) toast('Still adding the last batch…'); else openAddMenu(); return; }
   if(t.id==='rulesBtn'||t.id==='railSettings'){ openSettings(); return; }
@@ -3464,7 +3476,7 @@ document.addEventListener('click',async e=>{
     case 'scanStyles': scanStyles(); return;
     case 'adjust': openAdjust(); return;
     case 'reminders': openReminders(); return;
-    case 'styleMenu': openStyleMenu(); return;
+    case 'ctx': openCtx(); return;
     case 'help': openHelp(); return;
     case 'wipe': openWipe(); return;
     case 'todaylog': openTodayLog(); return;
@@ -3478,7 +3490,7 @@ document.addEventListener('click',async e=>{
     case 'allClean': { const ds=allItems().filter(i=>isActive(i)&&i.dirty); S.cat='all'; await markClean(ds,()=>toast(ds.length+' piece'+(ds.length===1?'':'s')+' back in rotation.')); return; }
     case 'diary': DI=null; openDiary(); return;
     case 'stats': openStats(); return;
-    case 'share': shareOutfit(); return;
+    case 'share': if(t.closest('#sheetRoot')) closeSheet(); shareOutfit(); return;
     case 'cutOutfit': { const f=S.fits[S.sel]; if(!f) return; const o=hydrate(f.ids); makeCuts(coreOf(o).concat(o.acc)); return; }
     case 'cutAll': makeCuts([...S.items.values()]); return;
     case 'install': if(S.installEvt){ const ev=S.installEvt; S.installEvt=null; closeSheet(); renderStatus(); ev.prompt(); let out='';
@@ -3504,7 +3516,7 @@ document.addEventListener('click',async e=>{
   }
   if(ds.themeSet){ themeSet(ds.themeSet); document.querySelectorAll('[data-theme-set]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.themeSet===ds.themeSet))); return; }
   if(ds.pstyle){ readEditorFields(); const cur=pieceStyles(ED.it); ED.it.styles=cur.includes(ds.pstyle)?cur.filter(x=>x!==ds.pstyle):cur.concat([ds.pstyle]); if(!ED.it.styles.length) ED.it.styles=[]; drawEditor(); return; }
-  if(ds.stoday!==undefined){ const inSheet=!!t.closest('#sheetRoot'); if(inSheet) closeSheet(); setStyleToday(ds.stoday); if(inSheet) $('#styleSel .stylebtn')?.focus(); return; }
+  if(ds.stoday!==undefined){ const inSheet=!!t.closest('#sheetRoot'); if(inSheet){ closeSheet(); S.refocus='#fits [data-act="adjust"]'; } setStyleToday(ds.stoday); return; }
   if(ds.styleTog){ const st=styleSet(), k=ds.styleTog; if(st.pick.includes(k)) st.pick=st.pick.filter(x=>x!==k); else st.pick.push(k);
     saveCache(); queueSettingsSave(); S.fitKey=''; openStyles(); renderAll(); return; }
   if(ds.styleWork!==undefined){ const st=styleSet(), k=ds.styleWork; st.work=!k?[]:(st.work.includes(k)?st.work.filter(x=>x!==k):st.work.concat([k])); saveCache(); queueSettingsSave(); S.fitKey=''; openStyles(); renderAll(); return; }
@@ -3532,7 +3544,7 @@ document.addEventListener('click',async e=>{
   if(ds.cat){ S.cat=ds.cat==='laundry'&&S.cat==='laundry'?'all':ds.cat; renderCloset(); return; }
   if(ds.edit){ closeSheet(); openEditor(ds.edit); return; }
   if(ds.wear){ wear(+ds.wear); return; }
-  if(ds.when!==undefined){ setWhen(+ds.when); return; }
+  if(ds.when!==undefined){ if(t.closest('#sheetRoot')) closeSheet(); setWhen(+ds.when); return; }
   if(ds.plan!==undefined){ const f=S.fits[+ds.plan]; if(!f) return; if(planSet({day:tomorrowISO(),occ:S.occ,ids:JSON.parse(JSON.stringify(f.ids))})!==false) toast('Planned for tomorrow. It will be the first outfit in the morning.',4000); return; }
   if(ds.swap!==undefined){ openPiece(+ds.swap,ds.slot); return; }
   if(ds.pdrop!==undefined){ dropPiece(+ds.pdrop,ds.slot); return; }
@@ -3621,10 +3633,9 @@ document.addEventListener('change',e=>{ if(e.target&&(e.target.id==='langSel'||e
 // Arrow keys step through the piece preview's options (keyboards on Windows and iPad).
 document.addEventListener('keydown',e=>{ if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!/^(INPUT|TEXTAREA|SELECT)$/.test((e.target||{}).tagName||'')){
   const b=document.querySelector('#sheetRoot [data-pstep="'+(e.key==='ArrowLeft'?'-1':'1')+'"]'); if(b){ e.preventDefault(); b.click(); return; }
-  if(!$('#sheetRoot').innerHTML&&e.target.closest&&e.target.closest('#fits .lb')&&S.fits.length>1){ e.preventDefault(); const dot=e.target.classList.contains('dot');
-    if(pagerGo(S.sel+(e.key==='ArrowLeft'?-1:1),true)){ if(!dot) document.querySelector('.look.cur [data-swap]')?.focus({preventScroll:true}); else document.querySelector('.dot[aria-current="true"]')?.focus({preventScroll:true}); return; }
-    S.sel=(S.sel+(e.key==='ArrowLeft'?S.fits.length-1:1))%S.fits.length; if(S.sel) guard(); renderOutfits();
-    document.querySelector(dot?'.dot[aria-current="true"]':'.look.cur [data-swap]')?.focus({preventScroll:true}); } } });
+  if(!$('#sheetRoot').innerHTML&&e.target.closest&&e.target.closest('#fits .lb')&&S.fits.length>1){ e.preventDefault(); const d=e.key==='ArrowLeft'?-1:1, st=!!e.target.closest('.stepper'), back=()=>st?focusStep(d):document.querySelector('.look.cur [data-swap]')?.focus({preventScroll:true});
+    if(pagerGo(S.sel+d,true)){ back(); return; }
+    S.sel=(S.sel+d+S.fits.length)%S.fits.length; if(S.sel) guard(); renderOutfits(); back(); } } });
 document.addEventListener('keydown',e=>{ const v=e.target&&e.target.closest&&e.target.closest('[data-view][role="button"][tabindex]');
   if(v&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); openViewer(v.dataset.view); } });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ if(VW.open) history.back(); else if(CAM.resolve){ if(CAM.ask){ CAM.ask=false; drawCamera(); } else camCancel(); } else if($('#sheetRoot').innerHTML) closeSheet(); } }); // the zoom viewer closes as its close button does; the camera as Cancel does

@@ -191,6 +191,8 @@ header.top .status:not(.hidden)+.langbtn{margin-left:0}
   header.top .status{letter-spacing:0}
 }
 #railLang{display:none}
+header.top .langbtn[hidden]+.iconbtn{margin-left:auto}
+header.top .status:not(.hidden)+.langbtn[hidden]+.iconbtn{margin-left:0}
 .banner.langask b{display:inline-flex;align-items:center;gap:8px}
 .wnbanner a{color:inherit;font-weight:700;text-underline-offset:3px}
 .wnbanner [data-act="wnDismiss"]{min-width:44px;min-height:44px}
@@ -257,6 +259,7 @@ body.hasjob .fab{bottom:calc(132px + env(safe-area-inset-bottom,0px))}
   nav.tabs button svg{width:24px;height:24px}
   nav.tabs #railLang{display:flex;margin-top:auto}
   nav.tabs #railSettings{display:flex}
+  nav.tabs #railLang[hidden]+#railSettings{margin-top:auto}
   .fab{right:calc(24px + env(safe-area-inset-right,0px));bottom:calc(24px + env(safe-area-inset-bottom,0px))}
   body.hasjob .fab{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 }
@@ -284,7 +287,7 @@ body.hasjob .fab{bottom:calc(132px + env(safe-area-inset-bottom,0px))}
 .toast .toastx svg{width:18px;height:18px}
 .toast.act{display:flex;align-items:center;gap:12px;padding:4px 6px 4px 14px} /* with Undo (v1.81.0) */
 .toast .toastu{min-height:44px;padding:0 10px;border:0;background:none;color:inherit;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-@media (max-width:699.98px){ .toast.act{top:calc(72px + env(safe-area-inset-top,0px));bottom:auto} } /* clear of Wear this */
+@media (max-width:699.98px){ .toast.act,.toast.hi{width:max-content;top:calc(72px + env(safe-area-inset-top,0px));bottom:auto} } /* clear of Wear this */
 body.hasjob .toast{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
 @media (min-width:700px) and (min-height:600px){.toast{bottom:calc(24px + env(safe-area-inset-bottom,0px))}}
 @media (max-width:699.98px){ /* where Add clothes floats above the bar (Closet), a toast sits above it, never over it */
@@ -836,7 +839,6 @@ a.idea.shop .go{align-self:flex-end;margin-top:4px}
 .inspo-merge select{flex:1;min-width:0;min-height:44px;background:var(--raised);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:0 10px;font:inherit;font-size:16px}
 .inspo-done{margin-top:18px;padding:12px 14px;border-radius:10px;background:var(--good-soft);display:flex;flex-direction:column;gap:10px}
 .inspo-done .row{display:flex;flex-wrap:wrap;gap:8px}
-.stab.inspotab{color:var(--ink);font-weight:600}
 /* Possible duplicates (v1.58.7) */
 .dupline{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:48px;margin:0 0 12px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:var(--raised);color:var(--ink);font:inherit;font-size:14px;text-align:left;cursor:pointer}
 .dupline .n{color:var(--muted);font-weight:600;margin-left:4px}
@@ -1049,37 +1051,42 @@ button.lrow{cursor:pointer}
 #fits{display:flex;flex-direction:column;gap:16px}
 #tab-outfits .iconbtn{width:44px;height:44px}
 #tab-outfits .linkbtn{margin:0;min-height:44px}
-/* day row: day, weather and greeting; the style menu (A); the diary */
-.todaybar{display:grid;grid-template-columns:minmax(min-content,1fr) minmax(0,auto) auto;grid-template-areas:"day sel diary" "sub sub sub";align-items:center;column-gap:8px}
-.dayblk{display:contents}
-.greet{grid-area:day;font-family:var(--f-display);font-size:22px;line-height:1;text-transform:none;letter-spacing:.01em;margin:0}
-#styleSel{grid-area:sel;min-width:0}
-.todaybar>[data-act="diary"]{grid-area:diary}
-/* Today | Tomorrow (v1.70.0): two text tabs at the end of the weather line (inside .daysub, so they share its full width
-   and move to the next line only when the line is full), the selected day in ink with a 2px ink underline (like
-   the occasion tabs on wide screens). Each keeps a 40px target (it reaches down, clear of the diary button above) but takes no extra line
-   height (negative margins, as the weather pill), so "Wear this" stays in the first screen on a 360x800 phone. */
-.whensel{display:inline-flex;gap:12px;margin-left:auto;padding-left:6px}
-.whensel button{min-height:40px;margin:-2px 0 -20px;padding:0 2px 15px;border:0;border-radius:0;background:none;color:var(--muted);font:inherit;font-size:14px;font-weight:600;line-height:18px;white-space:nowrap;text-decoration:underline 2px transparent;text-underline-offset:5px;cursor:pointer}
+/* Day row. Phones (v1.83.0): one button, the occasion in the display face, then day and weather; the diary beside it.
+   From 700px wide: the day, the greeting, the weather and Today | Tomorrow on one line. */
+.todaybar{display:flex;align-items:center;gap:8px}
+.dayblk{display:none}
+.ctxbtn{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-height:48px;padding:0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ctxbtn .co{display:flex;align-items:center;gap:4px;font:800 28px/1 var(--f-display);letter-spacing:.01em;overflow-wrap:anywhere}
+.ctxbtn .co svg{flex:none;width:22px;height:22px;color:var(--muted)}
+.ctxbtn .cs{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px;font-size:14px;line-height:18px;color:var(--muted)}
+.ctxbtn .cs>span+span::before{content:"·";margin-right:6px}
+.ctxbtn .cw{display:inline-flex;align-items:center}
+.ctxbtn .cw svg{flex:none;width:17px;height:17px;margin-right:4px}
+.greet{font-family:var(--f-display);font-size:36px;line-height:1;text-transform:none;letter-spacing:.01em;margin:0}
+.whensel{display:inline-flex;gap:12px}
+.whensel button{min-height:44px;padding:0 2px;border:0;border-radius:0;background:none;color:var(--muted);font:inherit;font-size:14px;font-weight:600;white-space:nowrap;text-decoration:underline 2px transparent;text-underline-offset:5px;cursor:pointer}
 .whensel button[aria-pressed="true"]{color:var(--ink);font-weight:700;text-decoration-color:var(--ink)}
 @media (hover:hover) and (pointer:fine){ .whensel button:not([aria-pressed="true"]):hover{color:var(--ink)} }
-.daysub{grid-area:sub;display:flex;align-items:center;flex-wrap:wrap;gap:0 6px;margin:2px 0 0;font-size:13px;line-height:18px;color:var(--muted)}
-.daysub #wx:not(:empty)::after{content:"·";margin-left:6px}
-.daysub #wx:has(+.hello:empty)::after{content:none}
-.daysub .hello:empty{display:none}
-.wxpill{display:inline-flex;align-items:center;gap:4px;min-height:44px;margin-block:-12px;padding:0;border:0;background:none;font:inherit;font-weight:600;color:var(--ink);white-space:nowrap;cursor:pointer}
+.wxpill{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0;border:0;background:none;font:inherit;font-weight:600;color:var(--ink);white-space:nowrap;cursor:pointer}
 .wxpill svg{width:18px;height:18px;color:var(--muted)}
-.wxpill.add{color:var(--muted);text-decoration:underline;text-underline-offset:3px}
-.stylebtn{position:relative;display:grid;grid-template-columns:minmax(0,auto);align-content:center;min-height:44px;max-width:100%;padding:3px 30px 3px 10px;border:1px solid var(--line);border-radius:8px;background:var(--raised);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
-.stylebtn .k{font-size:12px;font-weight:500;line-height:1.2;color:var(--muted)}
-.stylebtn .v{font-size:14px;font-weight:600;line-height:1.2;overflow-wrap:anywhere}
-.stylebtn svg{position:absolute;right:8px;top:50%;width:16px;height:16px;margin-top:-8px;color:var(--muted)}
-.stylehint{margin:-6px 0 0;font-size:13px}
-/* occasions: all six at once, a 3 by 2 grid; the selected one is an ink fill. Holidays are in the reminders line. */
-.selrow{display:flex;flex-direction:column;gap:8px}
-.occsel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:6px;border-radius:12px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
-.occ{min-height:40px;padding:4px 6px;border:0;border-radius:8px;background:none;color:var(--muted);font:inherit;font-size:14px;font-weight:600;line-height:1.15;overflow-wrap:break-word;hyphens:auto;cursor:pointer}
-.occ[aria-pressed="true"]{background:var(--ink);color:var(--bg);font-weight:700}
+.wxpill.add{color:var(--muted);text-decoration:underline;text-underline-offset:3px;font-size:14px}
+.stylehint{margin:0;font-size:13px}
+.selrow{display:none}
+.todaybar>.iconbtn{flex:none}
+/* "What are you dressing for?" (phones) and the rows shared with More */
+.ctxsheet{display:flex;flex-direction:column;gap:14px}
+.daypick,.occpick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.daypick button,.occpick button{min-height:52px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit;font-size:15px;font-weight:600;line-height:1.25;text-align:left;overflow-wrap:anywhere;cursor:pointer}
+.daypick b{display:block;font-weight:600}
+.daypick .d{display:block;margin-top:2px;font-size:13px;font-weight:400;color:var(--muted)}
+.daypick .d>span+span::before{content:"· ";margin-left:4px}
+.daypick button[aria-pressed="true"],.occpick button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.daypick button[aria-pressed="true"] .d{color:inherit}
+.mlist{border-top:1px solid var(--line)}
+.mlist button{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-weight:600;text-align:left;cursor:pointer}
+.mlist svg{flex:none;width:20px;height:20px;color:var(--muted)}
+.mlist .t{flex:1;min-width:0}
+.mlist .v{font-size:14px;font-weight:400;color:var(--muted);text-align:right}
 /* the day's notes on one line (holidays coming up, the laundry question); it opens Reminders with all their actions.
    Upright phones: above the outfit, full width. From 700px wide: in the day row. The selected holiday is an ink pill. */
 .remslot:empty{display:none}
@@ -1114,13 +1121,18 @@ body:has(.demobar):has(#tab-outfits:not([hidden])) #holiBar{display:none} /* exa
 .rk-l b{font-size:16px;font-weight:700;color:var(--ink);line-height:1.25}
 .rk-l>span{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:13px;color:var(--muted)}
 .stylepill{font-style:normal;font-size:12px;font-weight:600;margin-left:8px;padding:2px 8px;border-radius:999px;background:var(--accent-soft);color:var(--ink);white-space:nowrap;vertical-align:2px}
+.fit-h.slim{gap:2px 8px;flex-wrap:wrap;min-height:24px}
+.fit-h.slim>b{font-size:16px;font-weight:700;line-height:1.25;color:var(--ink)}
+.fit-h.slim .stylepill{margin:0;vertical-align:0}
+.fit-h.slim>:nth-last-child(2){margin-right:auto}
+.fit-h.slim .mt{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
 .bars{display:inline-flex;gap:2px;flex:none}
 .bars i{width:5px;height:12px;border-radius:2px;background:var(--line)}
 .bars i.on{background:var(--good)}
 .herokit,.herometa{display:flex;flex-direction:column;gap:12px;min-width:0}
 .herokit{gap:8px;touch-action:pan-y} /* the whole picture area swipes, accessories too (v1.61.1) */
 /* the flat-lay board when chosen in Adjust: as tall as the first screen allows, so Wear this stays in view */
-.kitv .flatlay{aspect-ratio:auto;height:calc(100vh - 470px);height:calc(100svh - 470px);min-height:min(280px,var(--fmax,280px));max-height:min(var(--fmax,100vh),calc((100vw - 32px) * 1.25))}
+.kitv .flatlay{aspect-ratio:auto;height:calc(100vh - 400px);height:calc(100svh - 400px);min-height:min(280px,var(--fmax,280px));max-height:min(var(--fmax,100vh),calc((100vw - 32px) * 1.25))}
 .kit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;touch-action:pan-y}
 .kit.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .kit.n4{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -1130,7 +1142,8 @@ body:has(.demobar):has(#tab-outfits:not([hidden])) #holiBar{display:none} /* exa
 .kt.sm .kpic{aspect-ratio:1/1;border-radius:10px}
 /* narrow but tall windows (680x800), and notes stacked above the outfit (--kmax from fitKit, app.js): the main
    pictures give way so Wear this stays in the first screen */
-.kitv .kit .kpic{max-height:max(160px,calc(100vh - 616px));max-height:min(var(--kmax,100vh),max(160px,calc(100svh - 616px)))}
+.kitv .kit .kpic{max-height:max(160px,calc(100vh - 560px));max-height:min(var(--kmax,100vh),max(160px,calc(100svh - 560px)))}
+@media (max-width:699.98px){ .kitv .kit:not(.n3):not(.n4) .kpic{aspect-ratio:8/11} }
 .kpic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
 .kpic img.fitted{object-fit:contain}
 .kpic img.cut{object-fit:contain;padding:8%;box-sizing:border-box;filter:drop-shadow(0 2px 2px rgba(50,35,20,.18)) drop-shadow(0 8px 10px rgba(50,35,20,.14))}
@@ -1143,15 +1156,20 @@ body:has(.demobar):has(#tab-outfits:not([hidden])) #holiBar{display:none} /* exa
 .kt:focus-visible{outline:none}
 .kt:focus-visible .kpic{outline:2px solid var(--accent);outline-offset:2px}
 .taphint{display:flex;align-items:center;gap:6px;margin:0;font-size:13px;color:var(--muted)}
-/* Phones (v1.79.0; v1.80.4): ‹ and › at the end of the small pieces' grid, bottom right */
-.optnav{grid-column:-3 / -1;justify-self:end;align-self:center;display:flex;gap:8px}
-.optnav.stack{grid-column:-2 / -1;flex-direction:column;align-self:start;justify-self:center}
-.ctarow>.optnav.inrow{flex:none;align-self:center} /* v1.80.4: after the small pieces, in the grid's free cells */
-.kitnav{width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
-.kitnav svg{width:22px;height:22px}
-.kitnav:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-@media (hover: hover) and (pointer: fine){ .kitnav:hover{background:var(--accent-soft)} }
-.fit-h .ofn{font-style:normal;font-weight:600;color:var(--muted);margin-left:8px;white-space:nowrap}
+/* Under Wear this (v1.83.0): ‹ 1 of 4 ›, New ideas and More */
+.actrow{display:flex;align-items:stretch;gap:8px}
+.actrow>.btn{min-height:44px;padding-block:4px}
+.actrow>#shuffleBtn{flex:1 1 auto;min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1.2}
+.actrow>#shuffleBtn svg{flex:none;width:18px;height:18px}
+.actrow>.dotsbtn{flex:none;width:44px;padding:0;display:grid;place-items:center}
+.actrow>.dotsbtn svg{width:20px;height:20px}
+.stepper{display:flex;align-items:center;flex:none;border-radius:8px;box-shadow:inset 0 0 0 1px var(--line)}
+.stepper button{width:44px;min-height:44px;display:grid;place-items:center;padding:0;border:0;border-radius:8px;background:none;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.stepper button:disabled{color:var(--muted);opacity:.45;cursor:default}
+.stepper svg{width:20px;height:20px}
+.stepper .cnt{font-size:13px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media (max-width:379.98px),(min-width:700px) and (max-height:599.98px){ .actrow>#shuffleBtn{padding-inline:4px;font-size:14px} .actrow>#shuffleBtn svg{display:none} }
+@media (hover:hover) and (pointer:fine){ .stepper button:not(:disabled):hover{background:var(--accent-soft)} }
 .taphint .swap{display:inline-grid;width:20px;height:20px;place-items:center}
 .taphint .swap svg{width:14px;height:14px}
 .editbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0;padding:8px 10px;border-radius:12px;background:var(--warn-soft);color:var(--ink);font-size:13.5px}
@@ -1210,10 +1228,8 @@ details.whybox .why{margin:2px 0 10px}
 @media (max-width:380px){.ominis .om:nth-child(3){display:none}}
 /* A, wider than 700px but under 600px tall (phones turned sideways, short windows): the kit beside Wear this */
 @media (min-width:700px) and (max-height:599.98px){
-  .todaybar{grid-template-columns:minmax(min-content,auto) minmax(0,1fr) minmax(0,auto) auto;grid-template-areas:"day rem sel diary" "sub sub sub sub"}
-  .remslot{grid-area:rem;justify-self:end;min-width:0}
+  .remslot{flex:0 1 auto;min-width:0}
   .remslot .remline{width:auto}
-  .occsel{grid-template-columns:repeat(6,minmax(0,1fr))}
   .fit.hero.kitv{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-areas:"kit head" "kit meta";column-gap:24px;row-gap:12px;align-items:start}
   .kitv>.fit-h{grid-area:head}
   .kitv>.herokit{grid-area:kit}
@@ -1225,28 +1241,24 @@ details.whybox .why{margin:2px 0 10px}
 @media (min-width:700px) and (min-height:600px){
   #tab-outfits{gap:16px}
   #fits{gap:24px}
-  .todaybar{display:flex;align-items:flex-start;gap:8px}
-  .dayblk{display:block;flex:1 1 auto;min-width:0}
-  .greet{font-size:52px}
-  .daysub{font-size:15px;line-height:22px;margin-top:10px}
+  .ctxbtn,#wxAdd{display:none}
+  .dayblk{display:flex;align-items:center;flex-wrap:wrap;gap:0 18px;flex:1 1 auto;min-width:0}
+  .daysub{display:flex;align-items:center;flex-wrap:wrap;gap:0 6px;margin:0;font-size:15px;line-height:22px;color:var(--muted)}
   .daysub .hello{order:-1}
-  .daysub #wx:not(:empty)::after{content:none}
+  .daysub .hello:empty{display:none}
   .daysub .hello:not(:empty)::after{content:"·";margin-left:6px}
   .daysub #wx:empty+.hello::after{content:none}
+  .daysub .whensel{margin-left:14px}
   .remslot{flex:0 1 auto;min-width:0;max-width:min(560px,55%)}
   .remslot .remline{width:auto}
-  .selrow{gap:4px}
-  /* occasions as text tabs in the display face; the selected one in ink with a 2px ink underline */
-  .occsel{display:flex;gap:28px;padding:0;border:0;border-radius:0;background:none;box-shadow:inset 0 -1px 0 var(--line);overflow-x:auto;scrollbar-width:none}
+  /* occasions as text tabs in the body font (v1.83.0); the selected one in ink with a 2px ink underline. A chosen style after them */
+  .selrow{display:flex;align-items:flex-end;gap:24px;box-shadow:inset 0 -1px 0 var(--line)}
+  .occsel{display:flex;gap:28px;flex:1 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none}
   .occsel::-webkit-scrollbar{display:none}
-  .occ{flex:none;min-height:44px;padding:0;border-radius:0;font-family:var(--f-display);font-weight:800;font-size:20px;letter-spacing:.02em;text-transform:uppercase;line-height:1;box-shadow:inset 0 -2px 0 transparent}
-  .occ[aria-pressed="true"]{background:none;color:var(--ink);box-shadow:inset 0 -2px 0 var(--ink)}
-  .styletabs{display:flex;align-items:center;gap:18px;overflow-x:auto;scrollbar-width:none}
-  .styletabs::-webkit-scrollbar{display:none}
-  .styletabs .rowlab{flex:none;font-size:13px;font-weight:500;color:var(--muted)}
-  .stab{flex:none;min-height:40px;padding:0;border:0;background:none;color:var(--muted);font:inherit;font-size:14px;font-weight:600;box-shadow:inset 0 -2px 0 transparent;cursor:pointer}
-  .stab[aria-pressed="true"]{color:var(--ink);box-shadow:inset 0 -2px 0 var(--ink)}
-  .stylehint{margin:0}
+  .occ{flex:none;min-height:44px;padding:0;border:0;border-radius:0;background:none;color:var(--muted);font:600 16px/1.2 var(--f-body);cursor:pointer}
+  .occ[aria-pressed="true"]{color:var(--ink);font-weight:700;box-shadow:inset 0 -2px 0 var(--ink)}
+  .stylenow{flex:none;min-height:44px;padding:0;border:0;background:none;color:var(--muted);font:inherit;font-size:14px;cursor:pointer}
+  .stylenow b{color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:3px}
   /* the laundry reminder on one line: the question on the left, its three buttons on the right */
   .washcard{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:16px;align-items:center}
   .washcard>.row{grid-column:2;grid-row:1/3}
@@ -1254,12 +1266,12 @@ details.whybox .why{margin:2px 0 10px}
   .lb{--cur:58%;display:flex;flex-direction:column;gap:12px}
   .lb-view{display:flex;gap:16px;overflow:hidden;align-items:flex-start}
   .look{flex:none;width:var(--cur);min-width:0;display:flex;flex-direction:column;gap:12px}
-  .look .fit-h{min-height:44px}
-  .rank{font-size:28px;min-width:48px;height:44px}
+  .look .fit-h.set{min-height:44px}
   .look .flatlay{aspect-ratio:1/1;width:100%}
-  .look.alt{padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+  .look.alt{width:auto;gap:6px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
   .look.alt .flatlay{display:block;pointer-events:none}
-  .look.alt .rk-l b{font-size:15px;font-weight:600}
+  .altm{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:13px}
+  .altm b{font-weight:600}
   .look .kit .kpic{max-height:calc(var(--cur) * .75)}
   /* below 1100px: one look per page, the full width of the column, in a row (.lb-track) moved by --k (the page; a
      finger's drag sets the transform inline, app.js); the look's own parts keep the board's width (--cur, fitLooks).
@@ -1273,43 +1285,32 @@ details.whybox .why{margin:2px 0 10px}
   .lb.pager.side .look{display:grid;grid-template-columns:var(--cur) minmax(0,1fr);column-gap:24px;row-gap:12px;align-content:start}
   .lb.pager.side .look>*{grid-column:2;width:auto}
   .lb.pager.side .look>.stage{grid-column:1;grid-row:1/span 6;width:var(--cur)}
-  .lbnav{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;min-height:44px}
-  .pgr{grid-column:2;display:flex;align-items:center}
-  .lbnav #shuffleBtn{grid-column:3;justify-self:end}
-  .lbone{grid-column:1/3;margin:0;font-size:14px}
+  .lbnav{display:flex;flex-direction:column;gap:12px;max-width:var(--cur)}
+  .lb.pager.side{position:relative}
+  .lb.pager.side .lbnav{position:absolute;left:calc(var(--cur) + 24px);right:0;top:var(--navy,100px);max-width:none}
+  .actrow>#shuffleBtn{flex:0 1 auto;padding-inline:24px}
+  .actrow>.dotsbtn{margin-left:auto}
+  .lb.pager.side .actrow>#shuffleBtn{padding-inline:8px}
+  .lbone{margin:0;font-size:14px}
   .lbone b{color:var(--ink);margin-right:4px}
-  .pgr .pg{width:44px;height:44px;display:grid;place-items:center;padding:0;border:0;border-radius:999px;background:none;color:var(--ink);cursor:pointer}
-  .pgr .pg svg{width:22px;height:22px}
-  .pgr .dot{width:24px;height:44px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:none;cursor:pointer} /* the radius came from the Closet's generic .dot until Phase 9 */
-  .pgr .dot::before{content:"";width:8px;height:8px;border-radius:999px;background:var(--muted)}
-  .pgr .dot[aria-current="true"]::before{width:22px;background:var(--coral)}
-  .pgr .dot[aria-current="true"]{width:34px}
-  .pgr .pcount{margin:0 8px;font-size:13px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
-  /* Why this outfit: every reason, with the palette, the weather advice and the cut-out note beside them */
-  .whysec{display:flex;flex-direction:column;gap:14px;padding-top:24px;border-top:1px solid var(--line)}
-  .whysec h3{display:flex;align-items:center;gap:10px;font-family:var(--f-display);font-weight:800;font-size:24px;line-height:1}
-  .whycols{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:start}
-  .whymain,.whyside{display:flex;flex-direction:column;gap:12px;min-width:0}
+  /* the tap hint and the reasons (pager), the palette, the weather advice and the cut-out note */
+  .whysec{display:flex;flex-direction:column;gap:14px}
+  .whysec.line{padding-top:20px;border-top:1px solid var(--line)}
+  .whycols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:start}
 }
 @media (min-width:1100px) and (min-height:600px){
-  .greet{font-size:56px}
-  .selrow{flex-direction:row;align-items:flex-end;justify-content:space-between;gap:24px;box-shadow:inset 0 -1px 0 var(--line)}
-  .occsel{box-shadow:none;flex:0 1 auto;min-width:0}
-  .styletabs{flex:0 1 auto;min-width:0}
-  /* every look side by side: the selected one first and largest (--cur), the others up to --alt */
-  .lb.spread .lb-view{display:grid;grid-template-columns:var(--cur) repeat(3,minmax(0,var(--alt,1fr)));overflow:visible}
-  .lb.spread.n2 .lb-view{grid-template-columns:var(--cur) minmax(0,var(--alt,1fr))}
-  .lb.spread.n3 .lb-view{grid-template-columns:var(--cur) repeat(2,minmax(0,var(--alt,1fr)))}
-  .lb.spread.n1 .lb-view{grid-template-columns:var(--cur)}
-  .lb.spread .look{width:auto}
+  /* the selected outfit on the left (--cur, fitLooks); on the right Wear this, the reasons and the other outfits */
+  .lb.split .look.cur{width:auto;display:grid;grid-template-columns:var(--cur) minmax(0,1fr);gap:32px;align-items:start}
+  .panelr{display:flex;flex-direction:column;gap:14px;min-width:0}
+  .panelr .fit-h.slim>b{font:800 28px/1 var(--f-display);letter-spacing:.01em}
+  .panelr .why2{display:flex;flex-direction:column;gap:4px}
+  .alts3 h3{margin:0 0 10px;font-size:16px}
+  .a3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 }
 @media (hover:hover) and (pointer:fine){
-  .occ:not([aria-pressed="true"]):hover,.stab:not([aria-pressed="true"]):hover{color:var(--ink)}
-  .kt:hover .nm,.orow:hover .otx b,.look.alt:hover .rk-l b{text-decoration:underline;text-underline-offset:3px}
-  .pgr .pg:hover{background:var(--accent-soft)}
-  .pgr .dot:not([aria-current="true"]):hover::before{background:var(--ink)}
+  .occ:not([aria-pressed="true"]):hover{color:var(--ink)}
+  .kt:hover .nm,.orow:hover .otx b,.look.alt:hover .altm b{text-decoration:underline;text-underline-offset:3px}
   .wxpill:hover span{text-decoration:underline;text-underline-offset:3px}
-  .stylebtn:hover{border-color:var(--ink)}
   .remline:hover{box-shadow:inset 0 0 0 1px var(--ink)}
 }
 @media (prefers-reduced-motion:no-preference){
@@ -1322,7 +1323,7 @@ details.whybox .why{margin:2px 0 10px}
 /* ===== Mouse (Phase 7): a mouse cannot swipe and these rows hide their scrollbar, so they wrap instead, at every
    width. Touch (phones, iPad) keeps the sideways swipe. Screen phases may replace a row with tabs or arrows. ===== */
 @media (hover:hover) and (pointer:fine){
-  .chips,.occsel,.styletabs{flex-wrap:wrap;overflow-x:visible}
+  .chips,.occsel{flex-wrap:wrap;overflow-x:visible}
 }
 /* More needs (v1.59.0): the title keeps the ink color; reasons and names stay muted */
 .lrow .t b span{font-size:inherit;color:inherit}

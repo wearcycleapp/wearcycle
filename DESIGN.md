@@ -161,7 +161,7 @@ Ink and cream with one coral signal; status colors only where they mean somethin
 
 ### Primary
 - **Ink** (#1b2433; dark theme #eceef2 as text): text, structure and every selected state. Also the logo, the manifest color and the share image.
-- **Coral** (#ff7a59; dark #ff8a6b): the action signal only. It marks the main action ("Wear this"), the Add clothes button, the #1 rank, the active tab icon, the active pager dot and progress (job bar). Ink on coral is 6.07:1 (light) and 6.76:1 (dark).
+- **Coral** (#ff7a59; dark #ff8a6b): the action signal only. It marks the main action ("Wear this"), the Add clothes button, the #1 rank on the welcome page, the active tab icon and progress (job bar). Ink on coral is 6.07:1 (light) and 6.76:1 (dark).
 
 ### Neutral
 - **Background** (#f6f4f1; dark #12161e): the page.
@@ -231,7 +231,7 @@ Active rail item: Accent text at weight 700 on Accent-soft, coral icon. Tab name
 
 ### Input and browsers
 - Phones and the iPad are touch first; an iPad with a trackpad can hover. Windows is mouse and keyboard. Every :hover rule sits inside @media (hover: hover) and (pointer: fine) (Phase 7: the shell controls; each screen phase adds its own).
-- Horizontal rows (.chips, occasion and style rows) hide their scrollbars. With a mouse they wrap at every width (Phase 7, owner 2026-10-25), so every option is reachable without Shift and the wheel; touch keeps the sideways swipe.
+- Horizontal rows (.chips, the occasion tabs) hide their scrollbars. With a mouse they wrap at every width (Phase 7, owner 2026-10-25), so every option is reachable without Shift and the wheel; touch keeps the sideways swipe.
 - Keyboard: logical Tab order (header, navigation, Add clothes, then the screen), visible focus, focused controls scrolled clear of the bar (scroll-padding-bottom), Escape closes sheets.
 - Android keyboard (Phase 13): theme.js adds interactive-widget=resizes-content to the viewport where navigator.virtualKeyboard exists (Chromium: Chrome and Edge 94 and later), so the keyboard shrinks the page and a sheet's sticky buttons stay above it (Chrome 108 and later otherwise shrink only the visual viewport). It is not in index.html because WebKit logs an error for the unknown key; iOS keeps covering a sheet's lower part.
 - iPad: every iPad browser in Canada uses WebKit. Viewport units (Phase 7): a vh line as the fallback, then dvh (the sticky outfit board on wide screens) or svh (the outfit board on phones turned sideways, the piece preview picture). -webkit-text-size-adjust: 100% stops iOS enlarging text in landscape. Install to the Home Screen: WebKit deletes a site's storage after 7 days of Safari use without a visit, and Home Screen apps keep their own count, which protects the offline copy and the cut-out model.
@@ -274,7 +274,7 @@ Quiet and tactile: plain ink controls with clear pressed and selected states (in
 
 ### Chips
 - **Style:** Surface background, 1px Line border, Muted text, 600 weight, 44px minimum height (40px for small chips).
-- **State:** selected is an Ink fill with Background text and aria-pressed="true". On Outfits (Phase 8) the occasions are a grid (phones) or text tabs with a 2px ink underline (from 700x600); holidays are not occasions there since v1.53.1: they sit in the reminders line, and the chosen one is an ink pill.
+- **State:** selected is an Ink fill with Background text and aria-pressed="true". On Outfits the occasions are in the "What are you dressing for?" sheet behind the day button (phones, v1.83.0) or text tabs in the body font with a 2px ink underline (from 700x600); holidays are not occasions there since v1.53.1: they sit in the reminders line, and the chosen one is an ink pill.
 
 ### Garment imagery (signature)
 - Three kinds of image must all look right: phone photos, cut-outs on the cream canvas, and SVG glyphs filled with the piece's main color. Design for an empty closet too (a new user has 0 items).
@@ -282,8 +282,8 @@ Quiet and tactile: plain ink controls with clear pressed and selected states (in
 - Use 256px thumbnails only where the image is shown small (rendered width times device pixel ratio up to 256); full photos or cut-outs for large tiles, the hero, the preview and the viewer. Outfits (Phase 8): cut-outs, or a 1024px copy of the photo made on the device and kept with the cut-outs, where a piece is drawn large; thumbnails where they stay sharp. Closet and garment detail (Phase 9): the same rule by drawn size times pixel density, cut-out first, then the thumbnail, the 1024px copy or the full photo; Closet pictures load only near the screen (docs/design/SCREENS.md, Closet).
 
 ### Outfit board (signature)
-- The flat-lay board (.flatlay) lays the outfit's pieces on the cream canvas with garment shadows; tapping a piece opens its preview. Square on the iPad and Windows (direction B, sized so "Wear this" stays in the window), 4:5 or as tall as the first screen allows on phones when chosen in Adjust. The rank badge, match label, palette strip and "Wear this" sit around the board, never on the garments.
-- The kit (phones, direction A, Phase 8): the main garments as 4:5 pictures on the cream canvas with their category and name, then shoes, belt and accessories as small named squares. Garment names stay in Figtree.
+- The flat-lay board (.flatlay) lays the outfit's pieces on the cream canvas with garment shadows; tapping a piece opens its preview. Square on the iPad and Windows (direction B, sized so "Wear this" stays in the window), 4:5 or as tall as the first screen allows on phones when chosen in More. The match label, palette strip and "Wear this" sit around the board, never on the garments.
+- The kit (phones, direction A, Phase 8): the main garments as 8:11 pictures (4:5 when there are three or more) on the cream canvas with their category and name, then shoes, belt and accessories as small named squares. Garment names stay in Figtree.
 
 ### Intelligence and numbers
 - Use the existing match labels (Excellent, Great, Good, Fair, Weak) rather than raw scores.
@@ -325,7 +325,7 @@ Quiet and tactile: plain ink controls with clear pressed and selected states (in
 ### Do:
 - **Do** let the garments lead: large images on the cream canvas, tools quiet around them.
 - **Do** use Ink for every selected state: weight plus a 2px ink underline, or an ink fill.
-- **Do** keep coral to the main action, Add clothes, the #1 rank, the active tab icon, the active pager dot and progress.
+- **Do** keep coral to the main action, Add clothes, the #1 rank on the welcome page, the active tab icon and progress.
 - **Do** keep text at 4.5:1 and indicators at 3:1 against their background, in both themes.
 - **Do** keep 44px touch targets (40px for small chips) and a visible focus outline.
 - **Do** design light and dark together; light is the primary presentation for design reviews and the default setting stays Auto.

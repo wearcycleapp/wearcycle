@@ -256,6 +256,9 @@ async function waitApp(page) {
 const sheetOpen = page => page.evaluate(() => !!document.querySelector('#sheetRoot .sheet'));
 async function closeSheet(page) { if (!(await sheetOpen(page))) return; await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.querySelector('#sheetRoot').innerHTML, null, { timeout: 5000 }); }
 // Settings: the header button with the bottom bar, the rail's last button with the rail (Phase 7).
+// An occasion: its tab on wide screens; on phones the day button opens the sheet that has them (v1.83.0).
+async function pickOcc(page, occ) { const tab = await page.$('#occChips [data-occ="' + occ + '"]'); if (tab && await tab.isVisible()) return tab.click();
+  await page.click('#ctxBtn'); await page.click('#sheetRoot [data-occ="' + occ + '"]'); }
 const SETTINGS_BTN = '#rulesBtn:visible, #railSettings:visible';
 async function goTab(page, tab) { await closeSheet(page); await page.click('nav.tabs button[data-tab="' + tab + '"]'); await page.waitForSelector('#tab-' + tab + ':not([hidden])');
   // Care fills in "Not getting picked" just after it is drawn (v1.66.1), then the reasons on show (Phase 15): wait for
@@ -764,7 +767,7 @@ async function capturedView(page, cap, { where, lang, texts, inSheet, rest, runA
 // Each sheet the app can open that the views above do not capture: [view, tab first, expression that opens it, shown only if].
 const SHEET_VIEWS = [
   ['language', 'outfits', 'openLangs()'], ['reminders', 'outfits', 'openReminders()'], ['adjust', 'outfits', 'openAdjust()'],
-  ['style-today', 'outfits', 'openStyleMenu()', '!!document.querySelector(".stylebtn")?.checkVisibility()'],
+  ['dressing-for', 'outfits', 'openCtx()', '!!document.querySelector("#ctxBtn")?.checkVisibility()'],
   ['diary', 'outfits', 'DI=null,openDiary()'], ['month-recap', 'outfits', 'openRecap(2026,9)'], ['weather', 'outfits', 'openWxSheet()'], ['what-i-wore', 'outfits', 'openLog()'],
   ['add-clothes', 'closet', 'openAddMenu()'], ['new-item', 'closet', 'openEditor()'], ['stats', 'closet', 'openStats()'],
   ['duplicates', 'closet', '(S.dups=[{a:byId("fx-01"),b:byId("fx-02"),h:2,c:3}],openDups())'],
@@ -922,8 +925,8 @@ async function captureShare(browser, base, state) {
         P.fillText = function (s, x, y, m) { const r = this.measureText(s), w = r.width, l = this.textAlign === 'center' ? x - w / 2 : this.textAlign === 'right' || this.textAlign === 'end' ? x - w : x;
           window.__drawn.push({ s: String(s), left: Math.round(l), right: Math.round(l + w), W: this.canvas.width, y: Math.round(y - r.actualBoundingBoxAscent), b: Math.round(y + r.actualBoundingBoxDescent),
             px: parseFloat((this.font.match(/(\d+(?:\.\d+)?)px/) || [])[1]) || 0, color: String(this.fillStyle) }); return o.call(this, s, x, y, m); }; });
-      const occs = await page.evaluate(() => [...document.querySelectorAll('#occChips [data-occ]')].map(b => b.dataset.occ));
-      const first = await page.evaluate(() => document.querySelector('#occChips [aria-pressed="true"]')?.dataset.occ);
+      const occs = await page.evaluate(() => OCCASIONS.map(o => o.id));
+      const first = await page.evaluate(() => S.occ);
       // What the phone's share menu receives (headless Chromium has none, so the images below come through the download):
       // the picture and its title only, no message (owner, 2026-11-07: WhatsApp drew "Picked with Wearcycle" over the picture).
       if (variant === 'cutouts' && first) R.shareSent.push({ lang, ...await page.evaluate(async () => { let got = null; const had = Object.getOwnPropertyNames(navigator);
@@ -933,7 +936,7 @@ async function captureShare(browser, base, state) {
       for (const occ of [first, ...occs.filter(o => o !== first)]) {
         const name = lang + '-' + occ + '-' + variant, row = { name, lang, occ, variant, over: [] };
         try {
-          await page.click('#occChips [data-occ="' + occ + '"]'); await settle(page);
+          await pickOcc(page, occ); await settle(page);
           if (!(await page.evaluate(() => !!S.fits[S.sel]))) { row.na = true; continue; }
           await page.evaluate(() => { window.__drawn.length = 0; window.__pics.length = 0; }); const pieces = await sharePieces(page);
           const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), page.evaluate(() => { shareOutfit(); })]);
@@ -1076,13 +1079,13 @@ async function flows(browser, base, state, data) {
   });
   await step('Occasion change re-renders the outfits', async () => {
     where = 'flows-occasion';
-    const before = await page.evaluate(() => ({ occ: document.querySelector('#occChips [aria-pressed="true"]')?.dataset.occ, pieces: [...document.querySelectorAll('.fit.hero [data-swap]')].map(b => b.getAttribute('aria-label')).join('|') }));
+    const before = await page.evaluate(() => ({ occ: S.occ, shown: (document.querySelector('#occChips [aria-pressed="true"]') || document.querySelector('#ctxBtn .co')).textContent.trim(), pieces: [...document.querySelectorAll('.fit.hero [data-swap]')].map(b => b.getAttribute('aria-label')).join('|') }));
     const target = before.occ === 'out' ? 'work' : 'out';
-    await page.click('#occChips [data-occ="' + target + '"]'); await settle(page);
-    const after = await page.evaluate(() => ({ occ: document.querySelector('#occChips [aria-pressed="true"]')?.dataset.occ, pieces: [...document.querySelectorAll('.fit.hero [data-swap]')].map(b => b.getAttribute('aria-label')).join('|') }));
-    assert(after.occ === target, 'chip "' + target + '" not pressed');
+    await pickOcc(page, target); await settle(page);
+    const after = await page.evaluate(() => ({ occ: S.occ, shown: (document.querySelector('#occChips [aria-pressed="true"]') || document.querySelector('#ctxBtn .co')).textContent.trim(), pieces: [...document.querySelectorAll('.fit.hero [data-swap]')].map(b => b.getAttribute('aria-label')).join('|') }));
+    assert(after.occ === target && after.shown !== before.shown, 'occasion "' + target + '" not shown as chosen: ' + after.shown);
     assert(after.pieces && after.pieces !== before.pieces, 'hero outfit unchanged after switching ' + before.occ + ' to ' + target);
-    await page.click('#occChips [data-occ="' + before.occ + '"]'); await settle(page);
+    await pickOcc(page, before.occ); await settle(page);
     return before.occ + ' to ' + target + ' and back';
   });
   await step('Piece preview, Swap and Back to suggestion', async () => {
@@ -1110,7 +1113,7 @@ async function flows(browser, base, state, data) {
   await step('Each sheet opens and closes', async () => {
     const SHEETS = [
       ['Settings', null, SETTINGS_BTN], ['Adjust', 'outfits', '.fit.hero [data-act="adjust"]'], ['Outfit diary', 'outfits', '[data-act="diary"]'],
-      ['Weather', 'outfits', '[data-wx="edit"]'], ['What I wore', 'outfits', '[data-act="logOther"]'], ['Piece preview', 'outfits', '.fit.hero [data-swap]'],
+      ['Weather', 'day', '[data-wx="edit"]:visible'], ['What I wore', 'adjust', '[data-act="logOther"]'], ['Piece preview', 'outfits', '.fit.hero [data-swap]'],
       ['Item editor', 'closet', '#closetGrid [data-edit]'], ['Closet stats', 'closet', '[data-act="stats"]'], ['Add clothes', 'closet', '#addBtn'],
       ['Your style', 'settings', '[data-act="styles"]'], ['How Wearcycle decides', 'settings', '[data-act="help"]'], ['Style palette', 'adjust', '[data-act="palettes"]'],
     ];
@@ -1120,6 +1123,7 @@ async function flows(browser, base, state, data) {
       await closeSheet(page);
       if (where_ === 'settings') await openSheetBy(page, SETTINGS_BTN);
       else if (where_ === 'adjust') { await goTab(page, 'outfits'); await openSheetBy(page, '.fit.hero [data-act="adjust"]'); }
+      else if (where_ === 'day') { await goTab(page, 'outfits'); if (await page.$('#ctxBtn:visible')) await openSheetBy(page, '#ctxBtn'); }
       else if (where_) await goTab(page, where_);
       const el = await page.$(sel); assert(el, label + ': control ' + sel + ' not found');
       await el.click(); await page.waitForSelector('#sheetRoot .sheet', { timeout: 5000 });

@@ -163,6 +163,10 @@ I18N.add("ja",{
 "Around holidays, the buttons keep Wearcycle's coral. The greeting and the small icon on the logo stay.": "祝日・行事の前後も、ボタンはWearcycleのコーラル色のままになりました。あいさつとロゴの小さなアイコンは残ります。",
 "When an occasion does not have enough clothes, the first button now takes you to clothes you own; shopping comes second.": "シーンに合う服が足りないとき、最初のボタンで手持ちの服に移動するようになりました。買い物はその次です。",
 "Care: clothes you added in the last 30 days no longer appear in \"Rediscover\".": "ケア：過去30日間に追加した服は「もう一度着てみる」に表示されなくなりました。",
+"The Outfits screen is calmer: the outfit starts higher and is larger, with \"Wear this\" under it, then arrows for the other outfits, New ideas, and three dots for everything else.": "コーデ画面がすっきりしました。コーデが上から大きく表示され、その下に「これを着る」、続いて他のコーデへの矢印、新しいアイデア、その他の操作をまとめた3つの点があります。",
+"On phones, the occasion, the day and the weather are now one button at the top. Tap it to choose Today or Tomorrow, another occasion, or the weather settings.": "スマートフォンでは、場面・日・天気が上部のひとつのボタンになりました。タップすると、今日か明日、別の場面、天気の設定を選べます。",
+"Share, \"Wore something else?\", Style and the outer layer are behind the three dots. Once you have an account, Language is in Settings.": "共有、「別の服を着ましたか？」、スタイル、アウターは3つの点の中にあります。アカウント作成後、言語は設定にあります。",
+"On computers and wide tablets, the outfit is on the left, and the reasons and other outfits are beside it.": "パソコンと幅の広いタブレットでは、コーデが左に、理由と他のコーデがその横に表示されます。",
 "After \"Wear this\", the app tells you that you are set for today, with one fact from your own log: a piece back after a long time, a first pairing, or what a wear now costs. Laundry is one quiet line instead of a message over the screen.": "「これを着る」のあと、今日の服が決まったことと、自分の記録からひとつの事実（久しぶりの服、初めての組み合わせ、1回あたりの費用など）を表示します。洗濯は画面上のメッセージではなく、控えめな1行になりました。",
 "Your month: see how many of your pieces you wore, what came back into use, and what you repaired or passed on. Open it from the diary, or from the Outfits screen in the first week of a month, and share it as a picture.": "1か月のまとめ：着たアイテムの数、久しぶりに着た服、直した服や手放した服を確認できます。日記から、または月の最初の1週間はコーデ画面から開けて、画像として共有できます。",
 "When you mark a repair as fixed, the date is kept so your month can show it.": "修理済みにすると日付が保存され、1か月のまとめに表示されます。"

@@ -296,15 +296,16 @@ async function deviceChecks(browser, engine, dev, state) {
       return log.items === null ? 'items not read' : log.items + ' items read from Supabase'; });
     await step(tag + 'outfits', async () => {
       // Reads the outfit screen. Tapping an occasion chip only changes this browser's local storage, never Supabase.
-      const read = () => page.evaluate(() => { const e = document.querySelector('#fits .empty'); return { hero: !!document.querySelector('.fit.hero'), wear: !!document.querySelector('.fit.hero [data-wear]'), pieces: document.querySelectorAll('.fit.hero [data-swap]').length, empty: !!e, why: ((e || {}).textContent || '').replace(/\s+/g, ' ').trim().slice(0, 200), occ: ((document.querySelector('#occChips [data-occ][aria-pressed="true"]') || {}).textContent || '').trim() }; });
+      const read = () => page.evaluate(() => { const e = document.querySelector('#fits .empty'); return { hero: !!document.querySelector('.fit.hero'), wear: !!document.querySelector('.fit.hero [data-wear]'), pieces: document.querySelectorAll('.fit.hero [data-swap]').length, empty: !!e, why: ((e || {}).textContent || '').replace(/\s+/g, ' ').trim().slice(0, 200), occ: S.occ }; });
       const ok = r => r.hero && r.wear && r.pieces;
       const first = await read();
       if (ok(first)) return 'outfit with ' + first.pieces + ' pieces and "Wear this" (' + first.occ + ')';
       if (!first.empty) throw new Error('no outfit and no empty state');
       // The default occasion has nothing to build from in this closet: try the other occasions so outfit building is still tested on real data.
-      const ids = await page.$$eval('#occChips [data-occ]', bs => bs.filter(b => b.getAttribute('aria-pressed') !== 'true').map(b => b.dataset.occ));
+      const ids = await page.evaluate(() => OCCASIONS.map(o => o.id).filter(o => o !== S.occ));
       for (const id of ids) {
-        await page.click('#occChips [data-occ="' + id + '"]');
+        const tab = await page.$('#occChips [data-occ="' + id + '"]'); // phones: in the sheet the day button opens (v1.83.0)
+        if (tab && await tab.isVisible()) await tab.click(); else { await page.click('#ctxBtn'); await page.click('#sheetRoot [data-occ="' + id + '"]'); }
         await page.waitForFunction(() => { const f = document.querySelector('#fits'); return f && (f.querySelector('.fit.hero') || f.querySelector('.empty')); }, null, { timeout: 15000 });
         const r = await read();
         if (ok(r)) return 'outfit with ' + r.pieces + ' pieces and "Wear this" on ' + r.occ + '; ' + first.occ + ' showed the empty state (' + first.why + ')';
@@ -315,8 +316,8 @@ async function deviceChecks(browser, engine, dev, state) {
       const d = 'first screen ' + p.shown + ' pictures, ' + p.upscaled + ' drawn larger than their file' + (p.upscaled ? ' (up to ' + p.worst + 'x)' : '') + '; "Wear this" '
         + (p.wear ? (p.wear.visible ? 'visible' : 'not visible') + ' at ' + p.wear.top + '-' + p.wear.bottom + ' of ' + p.wear.vh + 'px' : 'not shown');
       return { status: p.wear && !p.wear.visible ? 'REVIEW' : 'PASS', detail: d }; });
-    await step(tag + 'weather (Open-Meteo)', async () => { const l = await page.getAttribute('[data-wx="edit"]', 'aria-label').catch(() => null);
-      if (l && /^Weather: .*\d/.test(l)) return 'forecast shown';
+    await step(tag + 'weather (Open-Meteo)', async () => { const l = await page.evaluate(() => { const c = document.querySelector('#ctxBtn'); if (c && c.checkVisibility()) return (c.querySelector('.cw') || {}).textContent || null; const w = document.querySelector('#wx [data-wx="edit"]'); return w && w.getAttribute('aria-label'); }).catch(() => null);
+      if (l && /\d.*\u00b0/.test(l)) return 'forecast shown';
       const om = wxTrouble(log); return { status: 'REVIEW', detail: om.length ? 'Open-Meteo did not answer: ' + om.slice(0, 2).join(' | ') : l ? 'no forecast in the label' : 'no forecast (weather off or no location for this account)' }; });
     await step(tag + 'every tab opens', async () => { for (const t of ['outfits', 'closet', 'care', 'shop']) { const b0 = net.bytes, f0 = net.files; await goTab(page, t); await sharpened(page);
       const b = await brokenImages(page); imgs.shown += b.shown; imgs.broken += b.broken; if (t !== 'outfits') perTab[t] = { bytes: net.bytes - b0, files: net.files - f0 }; } return 'outfits, closet, care, shop'; });
