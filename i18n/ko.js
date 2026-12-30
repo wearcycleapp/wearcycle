@@ -3,7 +3,7 @@ I18N.load("ko",{
 "Use this piece": "이 아이템 사용",
 "Outfit changed.": "코디를 바꿨어요.",
 "Rediscover": "다시 입어 보기",
-"Not worn in the last 30 days and in none of the top suggestions right now, and why.": "지난 30일 동안 입지 않았고 지금 상위 추천에도 없는 아이템과 그 이유예요.",
+"Not worn or added in the last 30 days and in none of the top suggestions right now, and why.": "지난 30일 동안 입거나 추가하지 않았고 지금 상위 추천에도 없는 아이템과 그 이유예요.",
 "in Closet to confirm. A top, a bottom and a pair of shoes are enough for a first outfit.": "표시가 있는 아이템을 열어 확인하세요. 상의 1벌, 하의 1벌, 신발 1켤레만 있으면 첫 코디를 받을 수 있어요.",
 "Use clothes I own": "가지고 있는 옷 사용",
 "Open a piece, then choose its occasions under More details.": "아이템을 연 다음 '상세 정보'에서 상황을 선택하세요.",

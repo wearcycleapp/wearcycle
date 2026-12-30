@@ -3,7 +3,7 @@ I18N.load("fr",{
 "Use this piece": "Utiliser cette pièce",
 "Outfit changed.": "Tenue modifiée.",
 "Rediscover": "À redécouvrir",
-"Not worn in the last 30 days and in none of the top suggestions right now, and why.": "Pièces non portées depuis 30 jours et absentes des meilleures suggestions en ce moment, et pourquoi.",
+"Not worn or added in the last 30 days and in none of the top suggestions right now, and why.": "Pièces ni portées ni ajoutées depuis 30 jours et absentes des meilleures suggestions en ce moment, et pourquoi.",
 "in Closet to confirm. A top, a bottom and a pair of shoes are enough for a first outfit.": "dans la Garde-robe pour les confirmer. Un haut, un bas et une paire de chaussures suffisent pour une première tenue.",
 "Use clothes I own": "Utiliser mes vêtements",
 "Open a piece, then choose its occasions under More details.": "Ouvrez une pièce, puis choisissez ses occasions dans Plus de détails.",

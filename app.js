@@ -1,6 +1,6 @@
 /* Wearcycle app: UI, camera, Supabase storage and Claude calls. Pure scoring rules live in logic.js. */
 'use strict';
-const APP_VERSION='1.81.0';
+const APP_VERSION='1.81.1';
 const {PALETTES,paletteOf,CATS,CAT,ACCESSORY,GARMENT,OCCASIONS,OCC,COND,FORM,COLORS,colorName,DAY,
   daysSince,notPicked,isActive,primary,effectiveOccasions,eligible,coreOf,scoreOutfit,makeRng,suggest,swapCandidates,careFlags,gaps,versatility,
   warmthOf,rainReady,wxFeel,wxWet,needsLayer,needsBase,layeredOver,SEASONS,seasonPlan,seasonChecklist,seasonRotation,HOLIDAYS,upcomingHolidays,STYLES,STYLE_IDS,setDept,styleDesc,pieceStyles,learnStyles,essentials,canOpen,canUnder,needsBelt,beltPool,washEvery,NOWASH,repairOk,REPAIR_OCC,DRESS_CODES,setDressCode,workOk,formalOk,midLayer,coatOk}=WardrobeLogic;
@@ -1567,7 +1567,8 @@ function npRows(items){ // from NP.list, worked out for this closet
   const extra=act.filter(i=>(i.cond??4)>1&&!i.dirty&&!effectiveOccasions(i).length&&['top','bottom','onepiece','outerwear','shoes'].includes(i.cat)&&!NP.list.some(x=>x.item.id===i.id)).map(i=>({item:i,occs:effectiveOccasions(i)}));
   // in the wash: back on its own once clean (v1.58.0); under repair: it is in Repair already (Phase 10)
   // worn in the last 30 days: in use, whatever its rank today (v1.81.0, owner 2026-12-29; wearing a piece lowers its score)
-  const now=Date.now(), rested=x=>!x.item.lastWorn||daysSince(x.item.lastWorn,now)>=30;
+  // and pieces added in the last 30 days get the same time (v1.81.1, owner 2026-12-29)
+  const now=Date.now(), rested=x=>daysSince(x.item.lastWorn,now)>=30&&daysSince(x.item.created,now)>=30;
   return NP.list.filter(x=>(x.item.cond??4)>1&&!x.item.dirty&&!x.item.repair).concat(extra.filter(x=>!x.item.repair)).filter(rested).slice(0,12); }
 function renderCare(){
   const now=Date.now(), items=allItems(); const box=$('#careBody');
@@ -1603,7 +1604,7 @@ function renderCare(){
   const rotate=cSec('rotate','Rotate',null,[
     npWait?`<div class="cgrp"><h4 class="cgh">Rediscover</h4><p class="cgd" role="status">Checking…</p></div>`:'',
     tired.length?cGroup('give-them-a-rest','Give them a rest','Shoes need a day to air out between wears.',tired.map(x=>cRow(x.item,'Worn on '+x.days+' of the last 30 days.',open(x.item)))):'',
-    np.length?cGroup('notpicked','Rediscover','Not worn in the last 30 days and in none of the top suggestions right now, and why.',np.map(({item:it,occs},k)=>cRow(it,k<3||S.careOpen.has('notpicked')?npReason(it,occs):'',(occs.length&&!it.dirty?b('data-pinsee',it.id,'See outfits'):'')+open(it))+(k===3&&!S.careOpen.has('notpicked')?'<span data-lazy hidden></span>':''))):''].filter(Boolean));
+    np.length?cGroup('notpicked','Rediscover','Not worn or added in the last 30 days and in none of the top suggestions right now, and why.',np.map(({item:it,occs},k)=>cRow(it,k<3||S.careOpen.has('notpicked')?npReason(it,occs):'',(occs.length&&!it.dirty?b('data-pinsee',it.id,'See outfits'):'')+open(it))+(k===3&&!S.careOpen.has('notpicked')?'<span data-lazy hidden></span>':''))):''].filter(Boolean));
   const calm=rs.length||donate.length||groups.check.length||down.length||tired.length||np.length||npWait?'':'<p class="ccalm">Nothing needs attention right now.</p>';
   box.innerHTML=calm+'<div class="carev">'+repair+letgo+check+rotate+'</div>';
   lazyPics(box);

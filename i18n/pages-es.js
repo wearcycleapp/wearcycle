@@ -161,5 +161,6 @@ I18N.add("es",{
 "Tapping a piece to look at other options no longer changes your outfit. Browse with ‹ and ›, then tap \"Use this piece\", or Cancel to keep what you had. Undo is there if you change your mind.": "Tocar una prenda para ver otras opciones ya no cambia tu conjunto. Explora con ‹ y ›, luego toca \"Usar esta prenda\", o Cancelar para dejarlo como estaba. Puedes deshacer si cambias de idea.",
 "Care: \"Not getting picked\" is now \"Rediscover\" and leaves out clothes you wore in the last 30 days.": "Cuidado: \"No se eligen\" ahora se llama \"Redescubre\" y deja fuera la ropa que usaste en los últimos 30 días.",
 "Around holidays, the buttons keep Wearcycle's coral. The greeting and the small icon on the logo stay.": "Cerca de las festividades, los botones conservan el coral de Wearcycle. El saludo y el pequeño icono en el logo se mantienen.",
-"When an occasion does not have enough clothes, the first button now takes you to clothes you own; shopping comes second.": "Cuando una ocasión no tiene ropa suficiente, el primer botón ahora te lleva a la ropa que ya tienes; comprar viene después."
+"When an occasion does not have enough clothes, the first button now takes you to clothes you own; shopping comes second.": "Cuando una ocasión no tiene ropa suficiente, el primer botón ahora te lleva a la ropa que ya tienes; comprar viene después.",
+"Care: clothes you added in the last 30 days no longer appear in \"Rediscover\".": "Cuidado: la ropa que añadiste en los últimos 30 días ya no aparece en \"Redescubre\"."
 });

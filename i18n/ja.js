@@ -3,7 +3,7 @@ I18N.load("ja",{
 "Use this piece": "このアイテムを使う",
 "Outfit changed.": "コーデを変更しました。",
 "Rediscover": "もう一度着てみる",
-"Not worn in the last 30 days and in none of the top suggestions right now, and why.": "過去30日間着ておらず、現在上位の提案に入っていないアイテムとその理由です。",
+"Not worn or added in the last 30 days and in none of the top suggestions right now, and why.": "過去30日間に着ても追加してもおらず、現在上位の提案に入っていないアイテムとその理由です。",
 "in Closet to confirm. A top, a bottom and a pair of shoes are enough for a first outfit.": "をクローゼットで開いて確定してください。トップス1点、ボトムス1点、靴1足があれば最初のコーデを提案できます。",
 "Use clothes I own": "手持ちの服を使う",
 "Open a piece, then choose its occasions under More details.": "アイテムを開き、「詳細」でシーンを選んでください。",

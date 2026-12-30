@@ -3,7 +3,7 @@ I18N.load("es",{
 "Use this piece": "Usar esta prenda",
 "Outfit changed.": "Conjunto cambiado.",
 "Rediscover": "Redescubre",
-"Not worn in the last 30 days and in none of the top suggestions right now, and why.": "Prendas que no usaste en los últimos 30 días y que ahora mismo no están entre las mejores sugerencias, y por qué.",
+"Not worn or added in the last 30 days and in none of the top suggestions right now, and why.": "Prendas que no usaste ni añadiste en los últimos 30 días y que ahora mismo no están entre las mejores sugerencias, y por qué.",
 "in Closet to confirm. A top, a bottom and a pair of shoes are enough for a first outfit.": "en Clóset para confirmarlas. Con una prenda superior, una inferior y un par de calzado ya tienes un primer conjunto.",
 "Use clothes I own": "Usar ropa que ya tengo",
 "Open a piece, then choose its occasions under More details.": "Abre una prenda y elige sus ocasiones en Más detalles.",

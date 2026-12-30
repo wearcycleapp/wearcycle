@@ -161,5 +161,6 @@ I18N.add("ja",{
 "Tapping a piece to look at other options no longer changes your outfit. Browse with ‹ and ›, then tap \"Use this piece\", or Cancel to keep what you had. Undo is there if you change your mind.": "ほかの候補を見るためにアイテムをタップしても、コーデは変わらなくなりました。‹ と › で見て「このアイテムを使う」をタップするか、キャンセルで元のままにできます。変更後に元に戻すこともできます。",
 "Care: \"Not getting picked\" is now \"Rediscover\" and leaves out clothes you wore in the last 30 days.": "ケア：「選ばれないアイテム」は「もう一度着てみる」になり、過去30日間に着た服は表示されなくなりました。",
 "Around holidays, the buttons keep Wearcycle's coral. The greeting and the small icon on the logo stay.": "祝日・行事の前後も、ボタンはWearcycleのコーラル色のままになりました。あいさつとロゴの小さなアイコンは残ります。",
-"When an occasion does not have enough clothes, the first button now takes you to clothes you own; shopping comes second.": "シーンに合う服が足りないとき、最初のボタンで手持ちの服に移動するようになりました。買い物はその次です。"
+"When an occasion does not have enough clothes, the first button now takes you to clothes you own; shopping comes second.": "シーンに合う服が足りないとき、最初のボタンで手持ちの服に移動するようになりました。買い物はその次です。",
+"Care: clothes you added in the last 30 days no longer appear in \"Rediscover\".": "ケア：過去30日間に追加した服は「もう一度着てみる」に表示されなくなりました。"
 });

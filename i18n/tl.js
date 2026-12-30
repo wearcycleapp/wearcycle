@@ -3,7 +3,7 @@ I18N.load("tl",{
 "Use this piece": "Gamitin ang pirasong ito",
 "Outfit changed.": "Nabago ang outfit.",
 "Rediscover": "Tuklasin muli",
-"Not worn in the last 30 days and in none of the top suggestions right now, and why.": "Mga pirasong hindi naisuot sa nakaraang 30 araw at wala ngayon sa mga nangungunang mungkahi, at kung bakit.",
+"Not worn or added in the last 30 days and in none of the top suggestions right now, and why.": "Mga pirasong hindi naisuot o naidagdag sa nakaraang 30 araw at wala ngayon sa mga nangungunang mungkahi, at kung bakit.",
 "in Closet to confirm. A top, a bottom and a pair of shoes are enough for a first outfit.": "sa Closet para kumpirmahin. Sapat na ang isang pang-itaas, isang pang-ibaba at isang pares ng sapatos para sa unang outfit.",
 "Use clothes I own": "Gamitin ang mga damit ko",
 "Open a piece, then choose its occasions under More details.": "Buksan ang isang piraso, saka piliin ang mga okasyon nito sa Iba pang detalye.",

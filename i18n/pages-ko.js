@@ -161,5 +161,6 @@ I18N.add("ko",{
 "Tapping a piece to look at other options no longer changes your outfit. Browse with ‹ and ›, then tap \"Use this piece\", or Cancel to keep what you had. Undo is there if you change your mind.": "다른 옵션을 보려고 아이템을 눌러도 더 이상 코디가 바뀌지 않아요. ‹ 와 › 로 둘러본 뒤 '이 아이템 사용'을 누르거나, 취소하면 그대로 유지돼요. 바꾼 뒤에 되돌릴 수도 있어요.",
 "Care: \"Not getting picked\" is now \"Rediscover\" and leaves out clothes you wore in the last 30 days.": "관리: '선택되지 않는 아이템'이 '다시 입어 보기'로 바뀌었고, 지난 30일 동안 입은 옷은 나오지 않아요.",
 "Around holidays, the buttons keep Wearcycle's coral. The greeting and the small icon on the logo stay.": "기념일 무렵에도 버튼은 Wearcycle의 코랄색을 유지해요. 인사와 로고의 작은 아이콘은 그대로예요.",
-"When an occasion does not have enough clothes, the first button now takes you to clothes you own; shopping comes second.": "어떤 상황에 옷이 부족하면 첫 번째 버튼이 이제 가지고 있는 옷으로 안내해요. 쇼핑은 그다음이에요."
+"When an occasion does not have enough clothes, the first button now takes you to clothes you own; shopping comes second.": "어떤 상황에 옷이 부족하면 첫 번째 버튼이 이제 가지고 있는 옷으로 안내해요. 쇼핑은 그다음이에요.",
+"Care: clothes you added in the last 30 days no longer appear in \"Rediscover\".": "관리: 지난 30일 동안 추가한 옷은 '다시 입어 보기'에 더 이상 나오지 않아요."
 });

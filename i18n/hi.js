@@ -3,7 +3,7 @@ I18N.load("hi",{
 "Use this piece": "यह पीस इस्तेमाल करें",
 "Outfit changed.": "आउटफ़िट बदल गया।",
 "Rediscover": "फिर से आज़माएँ",
-"Not worn in the last 30 days and in none of the top suggestions right now, and why.": "वे पीस जो पिछले 30 दिनों में नहीं पहने गए और अभी टॉप सुझावों में नहीं हैं, और क्यों।",
+"Not worn or added in the last 30 days and in none of the top suggestions right now, and why.": "वे पीस जो पिछले 30 दिनों में न पहने गए, न जोड़े गए और अभी टॉप सुझावों में नहीं हैं, और क्यों।",
 "in Closet to confirm. A top, a bottom and a pair of shoes are enough for a first outfit.": "का निशान है, और पुष्टि करें। पहले आउटफ़िट के लिए एक टॉप, एक बॉटम और एक जोड़ी जूते काफ़ी हैं।",
 "Use clothes I own": "मेरे अपने कपड़े इस्तेमाल करें",
 "Open a piece, then choose its occasions under More details.": "कोई पीस खोलें, फिर «ज़्यादा जानकारी» में उसके मौके चुनें।",
