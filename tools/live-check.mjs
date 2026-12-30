@@ -304,8 +304,8 @@ async function deviceChecks(browser, engine, dev, state) {
       // The default occasion has nothing to build from in this closet: try the other occasions so outfit building is still tested on real data.
       const ids = await page.evaluate(() => OCCASIONS.map(o => o.id).filter(o => o !== S.occ));
       for (const id of ids) {
-        const tab = await page.$('#occChips [data-occ="' + id + '"]'); // phones: in the sheet the day button opens (v1.83.0)
-        if (tab && await tab.isVisible()) await tab.click(); else { await page.click('#ctxBtn'); await page.click('#sheetRoot [data-occ="' + id + '"]'); }
+        if (await page.isVisible('#ctxBtn')) { await page.click('#ctxBtn'); await page.click('#sheetRoot [data-occ="' + id + '"]'); } // phones: in the sheet the day button opens (v1.83.0)
+        else await page.click('#occChips [data-occ="' + id + '"]');
         await page.waitForFunction(() => { const f = document.querySelector('#fits'); return f && (f.querySelector('.fit.hero') || f.querySelector('.empty')); }, null, { timeout: 15000 });
         const r = await read();
         if (ok(r)) return 'outfit with ' + r.pieces + ' pieces and "Wear this" on ' + r.occ + '; ' + first.occ + ' showed the empty state (' + first.why + ')';

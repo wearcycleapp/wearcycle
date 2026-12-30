@@ -257,7 +257,7 @@ const sheetOpen = page => page.evaluate(() => !!document.querySelector('#sheetRo
 async function closeSheet(page) { if (!(await sheetOpen(page))) return; await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.querySelector('#sheetRoot').innerHTML, null, { timeout: 5000 }); }
 // Settings: the header button with the bottom bar, the rail's last button with the rail (Phase 7).
 // An occasion: its tab on wide screens; on phones the day button opens the sheet that has them (v1.83.0).
-async function pickOcc(page, occ) { const tab = await page.$('#occChips [data-occ="' + occ + '"]'); if (tab && await tab.isVisible()) return tab.click();
+async function pickOcc(page, occ) { if (!(await page.isVisible('#ctxBtn'))) return page.click('#occChips [data-occ="' + occ + '"]');
   await page.click('#ctxBtn'); await page.click('#sheetRoot [data-occ="' + occ + '"]'); }
 const SETTINGS_BTN = '#rulesBtn:visible, #railSettings:visible';
 async function goTab(page, tab) { await closeSheet(page); await page.click('nav.tabs button[data-tab="' + tab + '"]'); await page.waitForSelector('#tab-' + tab + ':not([hidden])');
